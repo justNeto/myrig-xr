@@ -10,7 +10,7 @@
 namespace wp {
 
 static const wchar_t kDefaultConfig[] =
-    L"; XR Window Panels - configuration\n"
+    L"; MyRig XR - configuration\n"
     L"; Edit with XRWindowPanelsControl.exe, or edit here (reloaded automatically).\n"
     L";\n"
     L"; In-game shortcuts: Ctrl+F12 show/hide, Ctrl+F11 recenter all panels.\n"
@@ -25,7 +25,7 @@ static const wchar_t kDefaultConfig[] =
     L"\n"
     L"; Panel1 is the control app itself, so you can adjust everything from inside VR.\n"
     L"[Panel1]\n"
-    L"Window=XR Window Panels\n"
+    L"Window=MyRig XR\n"
     L"Process=XRWindowPanelsControl.exe\n"
     L"Enabled=1\n"
     L"ShowCursor=1\n"
@@ -240,6 +240,10 @@ static void LoadPanels(const Ini& ini, const Ini& anchors, const std::wstring& a
     pc.anchorKey = anchorPrefix + sec;
     pc.windowTitle = ini.Get(sec, L"Window");
     pc.processName = ini.Get(sec, L"Process");
+    // Panel of the control app saved before it was renamed (same rule in control/ControlPanel.cs)
+    if (_wcsicmp(pc.windowTitle.c_str(), L"XR Window Panels") == 0 &&
+        (pc.processName.empty() || _wcsicmp(pc.processName.c_str(), L"XRWindowPanelsControl.exe") == 0))
+      pc.windowTitle = L"MyRig XR";
     pc.monitor = ini.Get(sec, L"Monitor");
     pc.camera = ini.Get(sec, L"Camera");
     if (pc.windowTitle.empty() && pc.processName.empty() && pc.monitor.empty() && pc.camera.empty()) continue;

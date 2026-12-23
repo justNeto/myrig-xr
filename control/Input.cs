@@ -482,7 +482,7 @@ namespace XRWindowPanels
 
         public void Save()
         {
-            var sb = new StringBuilder("; XR Window Panels - shortcuts (edited by the control app)\r\n");
+            var sb = new StringBuilder("; MyRig XR - shortcuts (edited by the control app)\r\n");
             foreach (var a in ActionDef.All)
             {
                 Binding b;
@@ -654,7 +654,7 @@ namespace XRWindowPanels
     }
 
     // ------------------------------------------------------------------ "Press a key" dialog
-    class CaptureForm : Form
+    class CaptureForm : ThemedForm
     {
         readonly Timer _timer = new Timer { Interval = 15 };
         readonly HashSet<string> _held = new HashSet<string>();
@@ -665,15 +665,13 @@ namespace XRWindowPanels
         {
             RawHid.Init();
             Text = L.T("Set shortcut", "Definir atalho");
-            Font = new Font("Segoe UI", 9f);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(480, 214);
+            ClientSize = new Size(480, 218);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             KeyPreview = true;
 
-            var title = new Label { Text = actionLabel, Font = new Font("Segoe UI", 11f, FontStyle.Bold), AutoSize = false };
+            var title = new Label { Text = actionLabel, Font = new Font(Theme.DisplayFont, 13f, FontStyle.Bold), AutoSize = false };
             title.SetBounds(16, 14, 450, 24);
             var hint = new Label
             {
@@ -681,12 +679,12 @@ namespace XRWindowPanels
                 AutoSize = false
             };
             hint.SetBounds(16, 42, 450, 54);
-            _devices = new Label { AutoSize = false, ForeColor = SystemColors.GrayText };
+            _devices = new Label { AutoSize = false, ForeColor = Theme.Muted };
             _devices.SetBounds(16, 100, 450, 34);
-            _live = new Label { AutoSize = false, ForeColor = SystemColors.GrayText, Text = L.T("Waiting for input...", "Aguardando entrada...") };
+            _live = new Label { AutoSize = false, ForeColor = Theme.Muted, Text = L.T("Waiting for input...", "Aguardando entrada...") };
             _live.SetBounds(16, 136, 450, 34);
-            var cancel = new Button { Text = L.T("Cancel", "Cancelar"), DialogResult = DialogResult.Cancel };
-            cancel.SetBounds(376, 176, 90, 28);
+            var cancel = new RoundButton { Text = L.T("Cancel", "Cancelar"), DialogResult = DialogResult.Cancel };
+            cancel.SetBounds(370, 174, 96, 30);
             Controls.AddRange(new Control[] { title, hint, _devices, _live, cancel });
             CancelButton = cancel;
 
@@ -769,8 +767,37 @@ namespace XRWindowPanels
         }
     }
 
+    // List of actions and shortcuts in the app's colors.
+    class BindingList : ListView
+    {
+        public BindingList()
+        {
+            OwnerDraw = true;
+            DoubleBuffered = true;
+            BorderStyle = BorderStyle.None;
+            BackColor = Theme.Card;
+            ForeColor = Theme.Fg;
+            HeaderStyle = ColumnHeaderStyle.None;  // Windows paints a light strip above the scroll bar
+            SmallImageList = new ImageList { ImageSize = new Size(1, (int)(26 * Theme.Scale(this))) };  // sets the row height
+        }
+
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkScrollBars(Handle); }
+
+        const TextFormatFlags Flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
+
+        protected override void OnDrawSubItem(DrawListViewSubItemEventArgs e)
+        {
+            bool sel = e.Item.Selected;
+            var r = e.Bounds;
+            if (e.ColumnIndex == 0) r.Width = Columns[0].Width;
+            using (var b = new SolidBrush(sel ? Theme.Accent : Theme.Card)) e.Graphics.FillRectangle(b, r);
+            r.X += 8; r.Width -= 10;
+            TextRenderer.DrawText(e.Graphics, e.SubItem.Text, Font, r, sel ? Theme.Ink : Theme.Fg, Flags);
+        }
+    }
+
     // ------------------------------------------------------------------ Bindings list dialog
-    class BindingsForm : Form
+    class BindingsForm : ThemedForm
     {
         readonly BindingStore _store;
         readonly ListView _view;
@@ -780,9 +807,7 @@ namespace XRWindowPanels
             RawHid.Init();
             _store = store;
             Text = L.T("Shortcuts - keyboard and wheel", "Atalhos - teclado e volante");
-            Font = new Font("Segoe UI", 9f);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(560, 520);
+            ClientSize = new Size(600, 560);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -792,22 +817,31 @@ namespace XRWindowPanels
                 Text = L.T("Double-click an action to set its shortcut. Shortcuts work while the game has focus, as long as the app is open (it can stay minimized in the tray).\nCtrl+F11 and Ctrl+F12 are built into the layer.", "Duplo clique numa ação para definir o atalho. Os atalhos funcionam com o jogo em foco, enquanto o app estiver aberto (pode ficar minimizado na bandeja).\nCtrl+F11 e Ctrl+F12 já são atalhos fixos da camada."),
                 AutoSize = false
             };
-            hint.SetBounds(12, 10, 536, 52);
+            hint.ForeColor = Theme.Muted;
+            hint.SetBounds(16, 14, 568, 66);
 
-            _view = new ListView { View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, GridLines = true };
-            _view.SetBounds(12, 66, 536, 402);
-            _view.Columns.Add(L.T("Action", "Ação"), 230);
-            _view.Columns.Add(L.T("Shortcut", "Atalho"), 300);
+            _view = new BindingList { View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false };
+            _view.SetBounds(16, 108, 568, 392);
+            var headers = new[] { new Label { Text = L.T("Action", "Ação") }, new Label { Text = L.T("Shortcut", "Atalho") } };
+            for (int i = 0; i < 2; i++)
+            {
+                headers[i].ForeColor = Theme.Muted;
+                headers[i].SetBounds(i == 0 ? 21 : 361, 86, 200, 18);
+                Controls.Add(headers[i]);
+            }
+            _view.Columns.Add("", 340);
+            _view.Columns.Add("", 206);
             _view.DoubleClick += delegate { Define(); };
 
-            var define = new Button { Text = L.T("Set...", "Definir...") };
-            define.SetBounds(12, 478, 100, 30);
+            var define = new RoundButton { Text = L.T("Set...", "Definir...") };
+            define.Style = ButtonStyle.Accent;
+            define.SetBounds(16, 512, 110, 32);
             define.Click += delegate { Define(); };
-            var clear = new Button { Text = L.T("Clear", "Limpar") };
-            clear.SetBounds(118, 478, 100, 30);
+            var clear = new RoundButton { Text = L.T("Clear", "Limpar") };
+            clear.SetBounds(134, 512, 110, 32);
             clear.Click += delegate { Clear(); };
-            var close = new Button { Text = L.T("Close", "Fechar"), DialogResult = DialogResult.OK };
-            close.SetBounds(448, 478, 100, 30);
+            var close = new RoundButton { Text = L.T("Close", "Fechar"), DialogResult = DialogResult.OK };
+            close.SetBounds(476, 512, 108, 32);
             CancelButton = close;
 
             Controls.AddRange(new Control[] { hint, _view, define, clear, close });

@@ -78,7 +78,7 @@ namespace XRWindowPanels
                      ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             BackColor = Theme.Bg;
             Font = new Font("Segoe UI", 9f);
-            _title = new Label { Text = title, AutoSize = false, Font = new Font("Segoe UI Semibold", 12f), ForeColor = Theme.Fg };
+            _title = new Label { Text = title, AutoSize = false, Font = new Font(Theme.DisplayFont, 14f, FontStyle.Bold), ForeColor = Theme.Fg };
             _hint = new Label
             {
                 AutoSize = false, ForeColor = Theme.Muted, AutoEllipsis = true
@@ -90,16 +90,16 @@ namespace XRWindowPanels
             _clear = new RoundButton { Text = L.T("Start over", "Recomeçar") };
             _undo = new RoundButton { Text = L.T("Undo", "Desfazer") };
             _photo = new RoundButton { Text = L.T("New picture", "Nova foto") };
-            _feather = new NumericUpDown { Minimum = 0, Maximum = 40, BorderStyle = BorderStyle.FixedSingle };
+            _feather = new NumberBox { Minimum = 0, Maximum = 40 };
             _cancel = new RoundButton { Text = L.T("Cancel", "Cancelar") };
             _save = new RoundButton { Text = L.T("Save", "Salvar"), Style = ButtonStyle.Accent };
-            _wheelChk = new CheckBox { Text = L.T("Turn the crop with the wheel", "Girar o recorte com o volante"), ForeColor = Theme.Fg, AutoSize = false };
+            _wheelChk = new Toggle { Text = L.T("Turn the crop with the wheel", "Girar o recorte com o volante"), ForeColor = Theme.Fg, AutoSize = false };
             _rangeLabel = new Label { Text = L.T("Rotation", "Rotação"), AutoSize = false, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleRight };
-            _range = new NumericUpDown { Minimum = 90, Maximum = 3600, Increment = 10, Value = 900, BorderStyle = BorderStyle.FixedSingle };
+            _range = new NumberBox { Minimum = 90, Maximum = 3600, Increment = 10, Value = 900 };
             _deg = new Label { Text = "°", AutoSize = false, ForeColor = Theme.Muted };
-            _invertChk = new CheckBox { Text = L.T("Invert", "Inverter"), ForeColor = Theme.Fg, AutoSize = false };
+            _invertChk = new Toggle { Text = L.T("Invert", "Inverter"), ForeColor = Theme.Fg, AutoSize = false };
             _delayLabel = new Label { Text = L.T("Camera delay", "Atraso da câmera"), AutoSize = false, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleRight };
-            _delay = new NumericUpDown { Minimum = 0, Maximum = 500, Increment = 10, Value = 80, BorderStyle = BorderStyle.FixedSingle };
+            _delay = new NumberBox { Minimum = 0, Maximum = 500, Increment = 10, Value = 80 };
             _ms = new Label { Text = "ms", AutoSize = false, ForeColor = Theme.Muted };
             _detect = new RoundButton { Text = L.T("Detect wheel", "Detectar volante") };
             _zoomOut = new RoundButton { Text = "−" };
@@ -125,32 +125,33 @@ namespace XRWindowPanels
             tips.SetToolTip(_zoomIn, L.T("Zoom in on the selected point. The mouse wheel zooms where the pointer is.",
                                          "Aproximar no ponto selecionado. A roda do mouse aproxima onde o ponteiro está."));
 
-            _title.SetBounds(16, 10, 610, 26);
-            _zoomOut.SetBounds(636, 6, 32, 28);
-            _zoomFit.SetBounds(672, 6, 56, 28);
-            _zoomIn.SetBounds(732, 6, 32, 28);
-            _hint.SetBounds(16, 38, 748, 18);
-            _rect.SetBounds(16, 504, 100, 30);
-            _clear.SetBounds(122, 504, 100, 30);
-            _undo.SetBounds(228, 504, 90, 30);
-            _photo.SetBounds(324, 504, 100, 30);
-            featherLabel.SetBounds(430, 510, 84, 18);
-            _feather.SetBounds(518, 507, 48, 24);
-            px.SetBounds(568, 510, 20, 18);
-            _info.SetBounds(574, 510, 190, 18);
-            _wheelChk.SetBounds(16, 548, 214, 22);
-            _rangeLabel.SetBounds(232, 550, 56, 18);
-            _range.SetBounds(292, 547, 60, 24);
-            _deg.SetBounds(353, 550, 12, 18);
-            _invertChk.SetBounds(372, 548, 76, 22);
-            _delayLabel.SetBounds(450, 550, 104, 18);
-            _delay.SetBounds(558, 547, 50, 24);
-            _ms.SetBounds(609, 550, 24, 18);
-            _detect.SetBounds(640, 544, 124, 30);
-            _warn.SetBounds(16, 592, 392, 36);
-            _bigger.SetBounds(414, 594, 132, 32);
-            _cancel.SetBounds(560, 594, 100, 32);
-            _save.SetBounds(666, 594, 98, 32);
+            _title.UseMnemonic = false;
+            _title.SetBounds(14, 12, 730, 28);
+            _zoomOut.SetBounds(768, 11, 34, 28);
+            _zoomFit.SetBounds(806, 11, 58, 28);
+            _zoomIn.SetBounds(868, 11, 34, 28);
+            _hint.SetBounds(15, 42, 888, 18);
+            _rect.SetBounds(16, 550, 104, 30);
+            _clear.SetBounds(126, 550, 104, 30);
+            _undo.SetBounds(236, 550, 96, 30);
+            _photo.SetBounds(338, 550, 104, 30);
+            featherLabel.SetBounds(452, 556, 96, 18);
+            _feather.SetBounds(554, 553, 54, 24);
+            px.SetBounds(610, 556, 24, 18);
+            _info.SetBounds(640, 556, 264, 18);
+            _wheelChk.SetBounds(16, 592, 270, 24);
+            _rangeLabel.SetBounds(290, 595, 74, 18);
+            _range.SetBounds(370, 592, 62, 24);
+            _deg.SetBounds(434, 595, 14, 18);
+            _invertChk.SetBounds(458, 592, 110, 24);
+            _delayLabel.SetBounds(570, 595, 116, 18);
+            _delay.SetBounds(692, 592, 56, 24);
+            _ms.SetBounds(750, 595, 26, 18);
+            _detect.SetBounds(776, 589, 128, 30);
+            _warn.SetBounds(15, 638, 520, 36);
+            _bigger.SetBounds(546, 640, 138, 32);
+            _cancel.SetBounds(698, 640, 100, 32);
+            _save.SetBounds(804, 640, 100, 32);
             Controls.AddRange(new Control[] { _title, _hint, _rect, _clear, _undo, _photo, featherLabel, _feather, px, _info, _warn, _bigger, _cancel, _save,
                                               _wheelChk, _rangeLabel, _range, _deg, _invertChk, _delayLabel, _delay, _ms, _detect,
                                               _zoomOut, _zoomFit, _zoomIn });
@@ -258,7 +259,8 @@ namespace XRWindowPanels
         // Where the picture is shown: as big as fits, keeping the camera's shape (16:9 when unknown).
         Rectangle Frame()
         {
-            var box = new Rectangle(16, 62, ClientSize.Width - 32, 432);
+            float k = ClientSize.Width / 920f;  // the window is 920 wide at 96 dpi
+            var box = new Rectangle((int)(16 * k), (int)(66 * k), ClientSize.Width - (int)(32 * k), (int)(472 * k));
             float aspect = _picture != null ? (float)_picture.Width / Math.Max(1, _picture.Height) : 16f / 9f;
             int w = box.Width, h = (int)Math.Round(w / aspect);
             if (h > box.Height) { h = box.Height; w = (int)Math.Round(h * aspect); }
@@ -634,7 +636,7 @@ namespace XRWindowPanels
             var a = Frame();
             if (_zoom > 1f) g.SetClip(a);  // points and lines outside the view stay out
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var bg = new SolidBrush(Color.FromArgb(40, 40, 40))) g.FillRectangle(bg, a);
+            using (var bg = new SolidBrush(Theme.Rail)) g.FillRectangle(bg, a);
             if (_picture != null)
             {
                 g.InterpolationMode = InterpolationMode.HighQualityBilinear;
@@ -665,7 +667,7 @@ namespace XRWindowPanels
                 }
             }
             using (var outer = new Pen(Color.White, 3.5f))
-            using (var inner = new Pen(Theme.Accent, 1.8f))
+            using (var inner = new Pen(Theme.Polygon, 1.8f))
             {
                 outer.LineJoin = inner.LineJoin = LineJoin.Round;
                 if (pts.Length >= 3) { g.DrawPolygon(outer, pts); g.DrawPolygon(inner, pts); }
@@ -676,8 +678,8 @@ namespace XRWindowPanels
             {
                 float r = i == _hover || i == _drag ? HandleR + 2 : HandleR;
                 var rc = new RectangleF(pts[i].X - r, pts[i].Y - r, r * 2, r * 2);
-                using (var fill = new SolidBrush(i == _selected ? Theme.Accent : Color.White))
-                using (var pen = new Pen(i == _selected ? Color.White : Theme.Accent, 2f))
+                using (var fill = new SolidBrush(i == _selected ? Theme.Polygon : Color.White))
+                using (var pen = new Pen(i == _selected ? Color.White : Theme.Polygon, 2f))
                 {
                     g.FillEllipse(fill, rc);
                     g.DrawEllipse(pen, rc);

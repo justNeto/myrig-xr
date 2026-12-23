@@ -1,32 +1,34 @@
 <p align="center">
-  <img src="assets/icon-256.png" alt="XR Window Panels" width="112">
+  <img src="assets/icon-256.png" alt="MyRig XR" width="112">
 </p>
 
-<h1 align="center">XR Window Panels</h1>
+<h1 align="center">MyRig XR</h1>
 
 Camada (API layer) OpenXR que mostra janelas do Windows como painéis dentro de apps e jogos VR em Direct3D 11 e Direct3D 12 (iRacing, ACC, LMU, AMS2, Assetto Corsa EVO, DesktopXR...). Feita para levar overlays de telemetria e coaching para dentro do VR, como as linhas de acelerador e freio de uma volta de referência.
 
 > 🇺🇸 [English version](README.md)
 
 <p align="center">
-  <img src="assets/screenshot-pt.png" alt="App de controle do XR Window Panels" width="780">
+  <img src="assets/screenshot-pt.png" alt="App de controle do MyRig XR" width="780">
 </p>
+
+> Até a versão 0.10 o app se chamava **XR Window Panels**. Arquivos e pastas mantêm o nome antigo (`XRWindowPanels`), assim a atualização preserva seus perfis e painéis.
 
 ## Instalar
 
-1. Baixe o zip mais recente em [Releases](../../releases) e extraia numa pasta.
-2. Dê dois cliques em **`Install.cmd`** pelo Explorador de Arquivos e aceite o aviso de administrador.
+1. Baixe o **`MyRigXR-Setup`** em [Releases](../../releases).
+2. Feche o jogo VR, abra o arquivo, clique em **Instalar** e aceite o aviso de administrador. O instalador não é assinado, então o Windows pode avisar que o fornecedor é desconhecido: clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 - A camada é registrada para a máquina toda (HKLM).
-- O app de controle é copiado e ganha um atalho na área de trabalho: **XR Window Panels**.
+- O app de controle é copiado e ganha um atalho na área de trabalho: **MyRig XR**.
 
-Rode o instalador pelo Explorador ou por um PowerShell normal, nunca de dentro de um app empacotado (MSIX). O Windows desvia as gravações desses apps para uma cópia privada, e os jogos não enxergam a camada.
+Abra o instalador pelo Explorador de Arquivos, nunca de dentro de um app empacotado (MSIX). O Windows desvia as gravações desses apps para uma cópia privada, e os jogos não enxergam a camada.
 
-Para remover, use **`Uninstall.cmd`**. O `config.ini` é mantido.
+Para remover, use **Configurações > Aplicativos > MyRig XR** no Windows. O `config.ini` é mantido.
 
 ## App de controle (`XRWindowPanelsControl.exe`)
 
-- **Painéis**: adicione um painel por janela. Para dar um nome próprio ao painel, clique no ✎ ao lado do nome, ou dê um duplo clique nele na lista. Sem nome, ele usa o título da janela ou, numa página web, o nome do overlay que está no endereço.
+- **Painéis**: adicione um painel por janela. Para dar um nome próprio ao painel, clique no lápis ao lado do nome, ou dê um duplo clique nele na lista. Sem nome, ele usa o título da janela ou, numa página web, o nome do overlay que está no endereço.
 - **Janela**: escolha a janela na lista. Ela é identificada por "Título contém" e "Processo". Para janelas cujo título muda (como as abas do Chrome), apague o título e deixe só o processo.
 - **Mostrar cursor do mouse**: desenha o cursor quando ele está sobre a janela. Desligado por padrão.
 - **Tipo de janela** (Qualquer / Overlay / Janela normal): para apps com várias janelas de mesmo nome, como uma janela de configuração e um overlay (o FlyLap, por exemplo). A lista mostra o tipo e o tamanho de cada janela (`· overlay 840x520`), e escolher uma já preenche isso sozinho.
@@ -42,7 +44,7 @@ Para remover, use **`Uninstall.cmd`**. O `config.ini` é mantido.
 - **Câmera (webcam)**: o segundo item da lista de janelas (`📷 Câmera (webcam)…`) transforma o painel numa câmera, por exemplo uma apontada para a mesa, para ver teclado, button box e as mãos sem tirar o headset.
   - Escolha a **Câmera** e o **formato** (1280×720 · 60 fps por padrão, leve e rápido). A camada usa o formato mais próximo que a câmera oferece, decodificado na GPU.
     - Recortar não cria pixels: um recorte pequeno de uma imagem 1280×720 tem poucos pixels e fica pouco nítido no VR. Para um recorte pequeno, escolha um formato maior, como 3840×2160 · 30 fps (a decodificação é na GPU, então o custo de CPU é quase o mesmo). O editor de recorte mostra quantos pixels da câmera o recorte usa e oferece a troca.
-  - **✂ Desenhar recorte…** abre uma foto da câmera onde você desenha, como um polígono, a parte que aparece: clique para pôr pontos, arraste um ponto para mover, clique numa linha para inserir um ponto, botão direito num ponto apaga, arraste por dentro para mover tudo. O que fica fora vira transparente no VR, e o painel encolhe para o tamanho do polígono. **Borda suave** esmaece a borda. O painel no VR acompanha cada mudança; **Cancelar** volta o recorte de antes.
+  - **Desenhar recorte…** abre uma foto da câmera onde você desenha, como um polígono, a parte que aparece: clique para pôr pontos, arraste um ponto para mover, clique numa linha para inserir um ponto, botão direito num ponto apaga, arraste por dentro para mover tudo. O que fica fora vira transparente no VR, e o painel encolhe para o tamanho do polígono. **Borda suave** esmaece a borda. O painel no VR acompanha cada mudança; **Cancelar** volta o recorte de antes.
     - A foto vem do jogo quando ele está usando a câmera; senão, de uma captura rápida (`capture_test.exe`, instalado junto com o app). Ela fica salva em `%LOCALAPPDATA%\XRWindowPanels\camera_snapshot.bmp`.
     - **Girar o recorte com o volante:** para uma câmera apontada para um volante que não é redondo (GT, fórmula). O recorte gira com o ângulo do volante, em volta do centro ⊕, e o painel fica com tamanho fixo (o quadrado que cobre o giro). A largura do painel continua sendo a do polígono, então ligar a opção não muda o tamanho do volante no VR.
       - Tire a foto com o volante reto e arraste o ⊕ para o centro do volante. Com o editor aberto, o contorno tracejado mostra o recorte girado pelo ângulo atual do volante: gire o volante de verdade para conferir o centro e o sentido.
@@ -66,7 +68,7 @@ Para remover, use **`Uninstall.cmd`**. O `config.ini` é mantido.
 - **Aparência**: opacidade, remover cor de fundo (chroma key), transparência da própria janela.
 - **Mostrar** (qualquer painel): **Sempre**, **Ao olhar para baixo** (aparece suavemente quando você inclina a cabeça mais que o ângulo escolhido abaixo do horizonte, e some quando volta a olhar para frente), **Enquanto segura o atalho** (o atalho **Mostrar enquanto segura**, por exemplo um botão do volante), ou os dois. Útil para a câmera da mesa.
 - **Atualizações/s**: quantas vezes por segundo a imagem do painel é atualizada. Quanto menor, mais leve.
-- O rodapé mostra se há um jogo VR conectado, e o status de cada painel aparece no VR.
+- O cartão no topo mostra se há um jogo VR conectado, e o status de cada painel aparece no VR.
 - **Fechar o app não tira os painéis**: quem os desenha é a camada, dentro do jogo, então janelas, monitores e câmeras continuam no VR. Páginas web, atalhos personalizados e o recorte que gira com o volante precisam do app aberto. Para esconder tudo, aperte `Ctrl+F12`.
 
 O app fica em português quando o Windows está em português, e em inglês nos outros idiomas. Para forçar um idioma, defina a variável de ambiente `XRWP_LANG` como `pt` ou `en`.
@@ -77,7 +79,7 @@ As mudanças aparecem no VR na hora. Ficam salvas em `%LOCALAPPDATA%\XRWindowPan
   - A posição fica no espaço STAGE do runtime, que é fixo na sala. Assim o painel volta ao mesmo lugar do cockpit mesmo que o runtime recentralize a visão.
   - Se o runtime não tiver STAGE, a camada usa o espaço LOCAL.
   - Se você refizer a configuração da sala no headset, recentralize de novo.
-- **Iniciar com o Windows**: marque a opção no rodapé do app. Ele passa a abrir junto com o Windows, já minimizado na bandeja, para os atalhos funcionarem desde o começo.
+- **Iniciar com o Windows**: ligue a opção no canto de baixo, à esquerda, no app. Ele passa a abrir junto com o Windows, já minimizado na bandeja, para os atalhos funcionarem desde o começo.
   - Abrir o app de novo (pelo atalho) traz a janela que já está aberta, sem abrir uma segunda cópia.
 - **Devolver o foco ao jogo** (opção no grupo Posição, desligada por padrão): quando você solta um botão de posição, o foco volta para o jogo. Alguns overlays somem quando o jogo fica em segundo plano (o Track Titan, por exemplo); com a opção ligada eles continuam aparecendo. Em jogo de tela cheia, o app de controle vai para trás do jogo.
 
@@ -96,7 +98,7 @@ Um perfil é um conjunto próprio de painéis. Use um por jogo, ou vários para 
 
 ### Por que não aparece?
 
-Se nenhum jogo conecta, ou falta um painel no VR, clique em **Por que não aparece?** no rodapé. O app verifica estes pontos e diz o que fazer em cada problema:
+Se nenhum jogo conecta, ou falta um painel no VR, clique em **Por que não aparece?** à esquerda. O app verifica estes pontos e diz o que fazer em cada problema:
 
 - **Instalação**: se a camada está registrada, ligada e completa, e se há um runtime OpenXR ativo.
 - **Outros programas**: se o launcher do Sim-QVFR ou uma variável de ambiente desliga a camada.
@@ -114,7 +116,7 @@ Atalhos fixos da camada (funcionam mesmo sem o app aberto):
 
 ### Atalhos personalizados: teclado, volante e button box
 
-No app de controle, clique em **⌨ Atalhos...** e dê um duplo clique numa ação. Depois aperte a tecla (pode combinar com Ctrl, Shift ou Alt) ou o botão do volante, da button box ou do joystick.
+No app de controle, clique em **Atalhos...** e dê um duplo clique numa ação. Depois aperte a tecla (pode combinar com Ctrl, Shift ou Alt) ou o botão do volante, da button box ou do joystick.
 
 - **Ações disponíveis**:
   - Recentralizar (selecionado / todos)
@@ -173,6 +175,6 @@ capture_test --camera "EMEET" saida.bmp --mask "0.4,0.45;0.6,0.45;0.6,0.55;0.4,0
 
 ## Apoie
 
-O XR Window Panels é gratuito e de código aberto. Se ele ajuda nas suas corridas e você quiser apoiar o projeto, qualquer ajuda é bem-vinda (o app de controle também tem um botão **☕ Buy me a coffee**):
+O MyRig XR é gratuito e de código aberto. Se ele ajuda nas suas corridas e você quiser apoiar o projeto, qualquer ajuda é bem-vinda (o app de controle também tem um botão **☕ Buy me a coffee**):
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/felipescarelli)

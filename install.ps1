@@ -1,4 +1,4 @@
-# Installs the XR Window Panels OpenXR layer.
+# Installs the MyRig XR OpenXR layer.
 # Copies the DLL + manifest to %LOCALAPPDATA%\XRWindowPanels\bin and registers it as an
 # implicit OpenXR API layer.
 #   .\install.ps1              register for the current user (HKCU)
@@ -61,11 +61,13 @@ try {
       if (Test-Path $src) { Copy-Item $src $Dest -Force }
     }
     $desktop = [Environment]::GetFolderPath('Desktop')
-    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desktop 'XR Window Panels.lnk'))
+    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desktop 'MyRig XR.lnk'))
     $lnk.TargetPath = Join-Path $Dest 'XRWindowPanelsControl.exe'
     $lnk.WorkingDirectory = $Dest
     $lnk.Description = 'Control app for the VR window panels'
     $lnk.Save()
+    # Shortcut from before the app was renamed
+    Remove-Item (Join-Path $desktop 'XR Window Panels.lnk') -ErrorAction SilentlyContinue
   }
 
   # Starter config (only if there is none yet)
@@ -88,7 +90,7 @@ try {
   if ($running.Count -gt 0 -and (Test-Path $installedExe)) { Start-Process explorer.exe "`"$installedExe`"" }
 
   Write-Host ""
-  Write-Host "OK - XR Window Panels installed" -ForegroundColor Green
+  Write-Host "OK - MyRig XR installed" -ForegroundColor Green
   if (Test-Path $installedExe) { Write-Host "  Version:  $((Get-Item $installedExe).VersionInfo.ProductVersion)" }
   Write-Host "  DLL:      $Dest"
   Write-Host "  Registry: $key"

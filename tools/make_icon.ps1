@@ -1,7 +1,7 @@
-# Generates the XR Window Panels icon (multi-size .ico + preview PNGs) with System.Drawing.
+# Generates the MyRig XR icon (multi-size .ico + preview PNGs) with System.Drawing.
 #   powershell -ExecutionPolicy Bypass -File tools\make_icon.ps1 [-OutDir assets]
 # Design: dark rounded square with two generic windows floating in perspective (one behind the
-# other) - any desktop window placed in VR space. Amber title bar = the in-VR selection color.
+# other) - any desktop window placed in VR space. Navy, light blue and orange = the app's colors.
 param([string]$OutDir = (Join-Path (Split-Path $PSScriptRoot) 'assets'))
 
 Add-Type -AssemblyName System.Drawing
@@ -45,18 +45,18 @@ function Draw-Window($g, $q, [float]$s, [int]$size, [bool]$front) {
   Fill $g ($(if ($front) { 120 } else { 70 })) 0 0 0 $shadow
 
   if ($front) {
-    Fill $g 255 238 242 247 (Get-Region $q 0 1 0 1 $s)       # body
-    Fill $g 255 255 183 0 (Get-Region $q 0 1 0 $barV $s)     # amber title bar
+    Fill $g 255 237 243 249 (Get-Region $q 0 1 0 1 $s)       # body
+    Fill $g 255 255 106 43 (Get-Region $q 0 1 0 $barV $s)     # orange title bar
     if ($size -ge 32) {
       # Generic content: an image block and text lines
-      Fill $g 255 59 130 246 (Get-Region $q 0.08 0.42 ($barV + 0.12) 0.86 $s)
+      Fill $g 255 92 165 214 (Get-Region $q 0.08 0.42 ($barV + 0.12) 0.86 $s)
       foreach ($line in @(@(0.30, 0.92), @(0.46, 0.84), @(0.62, 0.92), @(0.78, 0.70))) {
         Fill $g 255 148 160 178 (Get-Region $q 0.50 $line[1] ($line[0] + $barV * 0.4) ($line[0] + $barV * 0.4 + 0.07) $s)
       }
     }
   } else {
-    Fill $g 150 205 214 228 (Get-Region $q 0 1 0 1 $s)       # translucent body
-    Fill $g 170 120 135 160 (Get-Region $q 0 1 0 $barV $s)   # muted title bar
+    Fill $g 150 156 205 238 (Get-Region $q 0 1 0 1 $s)       # translucent body
+    Fill $g 170 98 140 180 (Get-Region $q 0 1 0 $barV $s)   # muted title bar
   }
 }
 
@@ -72,7 +72,7 @@ function New-IconBitmap([int]$size) {
   $m = [Math]::Max(0.5, $s * 0.03)
   $bg = New-RoundRect $m $m ($s - 2 * $m) ($s - 2 * $m) ($s * 0.21)
   $grad = New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.PointF(0, 0)), (New-Object Drawing.PointF($s, $s)),
-    [Drawing.Color]::FromArgb(255, 37, 58, 99), [Drawing.Color]::FromArgb(255, 12, 18, 34))
+    [Drawing.Color]::FromArgb(255, 43, 74, 110), [Drawing.Color]::FromArgb(255, 11, 22, 38))
   $g.FillPath($grad, $bg)
 
   # Two windows in perspective (left edges nearer = taller), back one up-right

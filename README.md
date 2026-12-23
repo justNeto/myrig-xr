@@ -1,32 +1,34 @@
 <p align="center">
-  <img src="assets/icon-256.png" alt="XR Window Panels" width="112">
+  <img src="assets/icon-256.png" alt="MyRig XR" width="112">
 </p>
 
-<h1 align="center">XR Window Panels</h1>
+<h1 align="center">MyRig XR</h1>
 
 An OpenXR API layer that shows desktop windows as floating panels inside Direct3D 11 and Direct3D 12 VR apps and games (iRacing, ACC, LMU, AMS2, Assetto Corsa EVO, DesktopXR...). It was made to bring telemetry and coaching overlays into VR, such as the throttle and brake traces of a reference lap.
 
 > 🇧🇷 [Versão em português](README.pt-BR.md)
 
 <p align="center">
-  <img src="assets/screenshot-en.png" alt="XR Window Panels control app" width="780">
+  <img src="assets/screenshot-en.png" alt="MyRig XR control app" width="780">
 </p>
+
+> Called **XR Window Panels** until version 0.10. Files and folders keep the old name (`XRWindowPanels`), so updating keeps your profiles and panels.
 
 ## Install
 
-1. Download the latest zip from [Releases](../../releases) and extract it to a folder.
-2. Double-click **`Install.cmd`** in File Explorer and accept the administrator prompt.
+1. Download **`MyRigXR-Setup`** from [Releases](../../releases).
+2. Close the VR game, open the file, click **Install** and accept the administrator prompt. The installer isn't signed, so Windows may warn about an unknown publisher: click **More info**, then **Run anyway**.
 
 - The layer is registered machine-wide (HKLM).
-- The control app is copied over and gets a desktop shortcut: **XR Window Panels**.
+- The control app is copied over and gets a desktop shortcut: **MyRig XR**.
 
-Run the installer from File Explorer or a normal PowerShell, never from inside a packaged (MSIX) app. Windows redirects those apps' writes to a private copy, and games won't see the layer.
+Open the installer from File Explorer or a normal PowerShell, never from inside a packaged (MSIX) app. Windows redirects those apps' writes to a private copy, and games won't see the layer.
 
-To remove it, use **`Uninstall.cmd`**. Your `config.ini` is kept.
+To remove it, use **Settings > Apps > MyRig XR** in Windows. Your `config.ini` is kept.
 
 ## Control app (`XRWindowPanelsControl.exe`)
 
-- **Panels**: add one panel per window. To give a panel a name of your own, click the ✎ next to its name, or double-click it in the list. Without a name it uses the window title, or for a web page the overlay name in the address.
+- **Panels**: add one panel per window. To give a panel a name of your own, click the pencil next to its name, or double-click it in the list. Without a name it uses the window title, or for a web page the overlay name in the address.
 - **Window**: pick the window from the list. It is matched by "Title contains" and "Process". For windows whose title changes (such as Chrome tabs), clear the title and keep only the process.
 - **Show mouse cursor**: draws the mouse cursor when it is over the window. Off by default.
 - **Window type** (Any / Overlay / Normal window): for apps that have several windows with the same name, such as a settings window and an overlay (FlyLap, for example). The list shows each window's type and size (`· overlay 840x520`), and picking one fills this in automatically.
@@ -42,7 +44,7 @@ To remove it, use **`Uninstall.cmd`**. Your `config.ini` is kept.
 - **Camera (webcam)**: the second entry of the window list (`📷 Camera (webcam)…`) turns the panel into a camera, for example one pointed at your desk to see the keyboard, button box and your hands without taking the headset off.
   - Pick the **Camera** and the **format** (1280×720 · 60 fps by default, light and quick). The layer uses the closest format the camera offers, decoded on the GPU.
     - Cropping doesn't add pixels: a small crop of a 1280×720 image has few of them and looks soft in VR. For a small crop pick a bigger format, such as 3840×2160 · 30 fps (it's decoded on the GPU, so it costs about the same CPU). The crop editor shows how many camera pixels the crop uses and offers the switch.
-  - **✂ Draw crop…** opens a picture of the camera where you draw the part to show as a polygon: click to add points, drag a point to move it, click a line to insert a point, right-click a point to delete it, drag inside to move it all. Everything outside becomes transparent in VR, and the panel shrinks to the polygon. **Soft edge** fades the border. The panel in VR follows each change; **Cancel** puts back the previous crop.
+  - **Draw crop…** opens a picture of the camera where you draw the part to show as a polygon: click to add points, drag a point to move it, click a line to insert a point, right-click a point to delete it, drag inside to move it all. Everything outside becomes transparent in VR, and the panel shrinks to the polygon. **Soft edge** fades the border. The panel in VR follows each change; **Cancel** puts back the previous crop.
     - The picture comes from the game while it is using the camera, otherwise from a quick capture (`capture_test.exe`, installed with the app). It is saved in `%LOCALAPPDATA%\XRWindowPanels\camera_snapshot.bmp`.
     - **Turn the crop with the wheel:** for a camera looking at a wheel that is not round (GT, formula). The crop turns with the wheel's angle around the ⊕ center, and the panel keeps a fixed size (the square that covers the turn). The panel's width still means the polygon's width, so switching it on doesn't change the wheel's size in VR.
       - Take the picture with the wheel straight and drag the ⊕ to the center of the wheel. While the editor is open, the dashed outline shows the crop turned by the wheel's current angle: turn the real wheel to check the center and the direction.
@@ -66,7 +68,7 @@ To remove it, use **`Uninstall.cmd`**. Your `config.ini` is kept.
 - **Appearance**: opacity, chroma key (remove a background color), the window's own transparency.
 - **Show** (any panel): **Always**, **When looking down** (fades in when you tilt your head more than the set angle below the horizon, and fades out when you look back up), **While holding the shortcut** (the **Show while held** shortcut, for example a wheel button), or both. Handy for the desk camera.
 - **Updates/s**: how many times per second the panel image is refreshed. Lower is lighter.
-- The footer shows whether a VR game is connected, and each panel's status in VR.
+- The card at the top shows whether a VR game is connected, and each panel's status in VR.
 - **Closing the app doesn't remove the panels**: the layer draws them inside the game, so windows, monitors and cameras stay in VR. Web pages, custom shortcuts and the crop that turns with the wheel need the app open. To hide everything, press `Ctrl+F12`.
 
 The app is in English, or in Portuguese when Windows is set to Portuguese. To force a language, set the `XRWP_LANG` environment variable to `en` or `pt`.
@@ -77,7 +79,7 @@ Changes show up in VR instantly. They are saved in `%LOCALAPPDATA%\XRWindowPanel
   - The position is stored in the runtime's STAGE space, which is fixed to the room. That way the panel comes back to the same spot in the cockpit even if the runtime recenters the view.
   - If the runtime has no STAGE space, the layer uses LOCAL space.
   - If you redo the room setup on your headset, recenter again.
-- **Start with Windows**: tick the option in the app's footer. The app then starts with Windows, minimized to the tray, so shortcuts work from the start.
+- **Start with Windows**: turn on the option at the bottom left of the app. The app then starts with Windows, minimized to the tray, so shortcuts work from the start.
   - Opening the app again (from the shortcut) brings up the window that is already running instead of a second copy.
 - **Give focus back to the game** (option in the Position group, off by default): after you release a position button, the game gets focus back. Some overlays hide while the game is in the background (Track Titan, for example); with this on they stay visible. In a fullscreen game the control app goes behind the game.
 
@@ -96,7 +98,7 @@ A profile is its own set of panels. Use one per game, or several for the same ga
 
 ### Why doesn't it show?
 
-If no game connects, or a panel is missing in VR, click **Why doesn't it show?** in the footer. The app checks these and says what to do about each problem:
+If no game connects, or a panel is missing in VR, click **Why doesn't it show?** on the left. The app checks these and says what to do about each problem:
 
 - **Installation**: whether the layer is registered, switched on and complete, and whether an OpenXR runtime is active.
 - **Other programs**: whether the Sim-QVFR launcher or an environment variable switches the layer off.
@@ -114,7 +116,7 @@ Built-in layer shortcuts (they work even without the app open):
 
 ### Custom shortcuts: keyboard, wheel and button box
 
-In the control app, click **⌨ Shortcuts...** and double-click an action. Then press the key (Ctrl, Shift or Alt combos work) or the button on your wheel, button box or joystick.
+In the control app, click **Shortcuts...** and double-click an action. Then press the key (Ctrl, Shift or Alt combos work) or the button on your wheel, button box or joystick.
 
 - **Available actions**:
   - Recenter (selected / all)
@@ -173,6 +175,6 @@ capture_test --camera "EMEET" output.bmp --mask "0.4,0.45;0.6,0.45;0.6,0.55;0.4,
 
 ## Support
 
-XR Window Panels is free and open source. If it helps your racing and you'd like to support the project, any help is appreciated (the control app also has a **☕ Buy me a coffee** button):
+MyRig XR is free and open source. If it helps your racing and you'd like to support the project, any help is appreciated (the control app also has a **☕ Buy me a coffee** button):
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/felipescarelli)

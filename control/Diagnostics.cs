@@ -222,7 +222,7 @@ namespace XRWindowPanels
             foreach (string raw in text.Split('\n'))
             {
                 string line = raw.TrimEnd('\r');
-                var m = Regex.Match(line, @"XR Window Panels v(\S+) loaded into (.+)$");
+                var m = Regex.Match(line, @"(?:MyRig XR|XR Window Panels) v(\S+) loaded into (.+)$");
                 if (m.Success)
                 {
                     LogVersion = m.Groups[1].Value;
@@ -361,8 +361,8 @@ namespace XRWindowPanels
             bool loaded = f.Connected || f.XrApps.Exists(delegate (DiagFacts.App a) { return a.HasLayer; });
             if (f.SimQvfrFile != null)
                 Add(list, loaded ? DiagLevel.Warn : DiagLevel.Problem, L.T("Sim-QVFR switches the layer off", "O Sim-QVFR desliga a camada"),
-                    L.T("Games started from its launcher don't load XR Window Panels. In the launcher, on the Game tab, open OpenXR layers, switch XR Window Panels on and start the game again.",
-                        "Os jogos abertos pelo launcher dele não carregam o XR Window Panels. No launcher, na aba Jogo, abra Camadas OpenXR, ligue o XR Window Panels e abra o jogo de novo."));
+                    L.T("Games started from its launcher don't load MyRig XR. In the launcher, on the Game tab, open OpenXR layers, switch MyRig XR on (it may be listed as window_panels) and start the game again.",
+                        "Os jogos abertos pelo launcher dele não carregam o MyRig XR. No launcher, na aba Jogo, abra Camadas OpenXR, ligue o MyRig XR (pode aparecer como window_panels) e abra o jogo de novo."));
 
             if (f.Runtime == null)
                 Add(list, DiagLevel.Problem, L.T("No OpenXR runtime is active", "Nenhum runtime OpenXR está ativo"),
@@ -516,7 +516,7 @@ namespace XRWindowPanels
         public static string Report(DiagFacts f, List<DiagItem> items)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("XR Window Panels v" + AppVersion.Text + " · Windows " + f.Windows);
+            sb.AppendLine("MyRig XR v" + AppVersion.Text + " · Windows " + f.Windows);
             sb.AppendLine(Headline(f, items));
             sb.AppendLine();
             foreach (var i in items)
@@ -550,7 +550,7 @@ namespace XRWindowPanels
         public DiagView()
         {
             BackColor = Theme.Bg;
-            _title = new Label { AutoSize = false, Font = new Font("Segoe UI Semibold", 13f), ForeColor = Theme.Fg };
+            _title = new Label { AutoSize = false, Font = new Font(Theme.DisplayFont, 16f, FontStyle.Bold), ForeColor = Theme.Fg };
             _again = new RoundButton { Text = L.T("Check again", "Verificar de novo"), Style = ButtonStyle.Accent };
             _copy = new RoundButton { Text = L.T("Copy report", "Copiar relatório") };
             var close = new RoundButton { Text = L.T("Close", "Fechar") };
@@ -561,11 +561,12 @@ namespace XRWindowPanels
                 try { Clipboard.SetText(_report); _copy.Text = L.T("Copied", "Copiado"); }
                 catch (ExternalException) { }  // another program has the clipboard
             };
-            _title.SetBounds(12, 10, 556, 28);
-            _rows.SetBounds(14, 46, 556, 500);
-            _again.SetBounds(14, 558, 150, 32);
-            _copy.SetBounds(172, 558, 150, 32);
-            close.SetBounds(470, 558, 100, 32);
+            _title.AutoEllipsis = true;
+            _title.SetBounds(13, 16, 648, 30);
+            _rows.SetBounds(16, 58, 648, 564);
+            _again.SetBounds(16, 638, 160, 34);
+            _copy.SetBounds(184, 638, 160, 34);
+            close.SetBounds(556, 638, 108, 34);
             Controls.AddRange(new Control[] { _title, _rows, _again, _copy, close });
             Busy();
         }
@@ -606,6 +607,7 @@ namespace XRWindowPanels
             Invalidate();
         }
 
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkScrollBars(Handle); }
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); Focus(); }  // for the mouse wheel
         protected override void OnPaint(PaintEventArgs e) { Draw(e.Graphics, true); }
 
@@ -628,11 +630,11 @@ namespace XRWindowPanels
                     int h = 2 * pad + th + (bh > 0 ? line + bh : 0);
                     if (paint)
                     {
-                        Color c = i.Level == DiagLevel.Problem ? Color.FromArgb(196, 43, 28) : i.Level == DiagLevel.Warn ? Theme.Wait
+                        Color c = i.Level == DiagLevel.Problem ? Theme.Danger : i.Level == DiagLevel.Warn ? Theme.Wait
                                 : i.Level == DiagLevel.Ok ? Theme.Ok : Theme.Muted;
                         string glyph = i.Level == DiagLevel.Problem ? "" : i.Level == DiagLevel.Warn ? ""
                                      : i.Level == DiagLevel.Ok ? "" : "";
-                        Theme.Fill(g, new RectangleF(0.5f, y + 0.5f, width - 1, h - 1), 8 * s, Theme.Card, Theme.Line);
+                        Theme.Fill(g, new RectangleF(0.5f, y + 0.5f, width - 1, h - 1), 9 * s, Theme.Card, Color.Empty);
                         TextRenderer.DrawText(g, glyph, icon, new Rectangle(0, y + pad, left, Font.Height + line), c,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                         TextRenderer.DrawText(g, i.Title, bold, new Rectangle(left, y + pad, room.Width, th), Theme.Fg, flags);

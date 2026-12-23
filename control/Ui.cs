@@ -1,4 +1,4 @@
-// XR Window Panels - owner-drawn controls for the Windows 11 style look (light, Fluent-like).
+// MyRig XR - theme (navy and light blue, orange when a game is connected) and owner-drawn controls.
 // Plain WinForms + GDI+, no extra dependencies. Sizes scale with the control font, so the
 // look holds at other DPI settings.
 
@@ -6,40 +6,67 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace XRWindowPanels
 {
     static class Theme
     {
-        public static readonly Color Bg = Color.FromArgb(243, 243, 243);
-        public static readonly Color Side = Color.FromArgb(235, 235, 235);
-        public static readonly Color Card = Color.FromArgb(251, 251, 251);
-        public static readonly Color Line = Color.FromArgb(224, 224, 224);
-        public static readonly Color Fg = Color.FromArgb(27, 27, 27);
-        public static readonly Color Muted = Color.FromArgb(102, 107, 115);
-        public static readonly Color Disabled = Color.FromArgb(165, 165, 165);
-        public static readonly Color Accent = Color.FromArgb(0, 103, 192);
-        public static readonly Color AccentHover = Color.FromArgb(25, 117, 197);
-        public static readonly Color AccentDown = Color.FromArgb(0, 84, 158);
-        public static readonly Color Ok = Color.FromArgb(15, 123, 15);
-        public static readonly Color OkBg = Color.FromArgb(223, 246, 221);
-        public static readonly Color Wait = Color.FromArgb(157, 93, 0);
-        public static readonly Color WaitBg = Color.FromArgb(255, 241, 214);
-        public static readonly Color OffBg = Color.FromArgb(230, 230, 230);
-        public static readonly Color Btn = Color.FromArgb(253, 253, 253);
-        public static readonly Color BtnHover = Color.FromArgb(246, 246, 246);
-        public static readonly Color BtnDown = Color.FromArgb(236, 236, 236);
-        public static readonly Color BtnLine = Color.FromArgb(214, 214, 214);
-        public static readonly Color Input = Color.White;
-        public static readonly Color InputLine = Color.FromArgb(208, 208, 208);
-        public static readonly Color SegBg = Color.FromArgb(236, 236, 236);
-        public static readonly Color ToggleLine = Color.FromArgb(138, 138, 138);
+        public static readonly Color Rail = Color.FromArgb(11, 22, 38);      // sidebar
+        public static readonly Color Bg = Color.FromArgb(15, 29, 48);
+        public static readonly Color Card = Color.FromArgb(22, 40, 63);
+        public static readonly Color Line = Color.FromArgb(36, 59, 88);
+        public static readonly Color Fg = Color.FromArgb(237, 243, 249);
+        public static readonly Color Muted = Color.FromArgb(157, 177, 200);
+        public static readonly Color Disabled = Color.FromArgb(98, 120, 146);
+        public static readonly Color Accent = Color.FromArgb(156, 205, 238);
+        public static readonly Color AccentHover = Color.FromArgb(186, 221, 245);
+        public static readonly Color AccentDown = Color.FromArgb(126, 178, 214);
+        public static readonly Color Ink = Color.FromArgb(11, 26, 44);       // text on the accent
+        public static readonly Color Livery = Color.FromArgb(255, 106, 43);  // only for "a game is connected"
+        public static readonly Color Ok = Color.FromArgb(98, 214, 168);
+        public static readonly Color OkBg = Color.FromArgb(26, 66, 68);
+        public static readonly Color Wait = Color.FromArgb(248, 204, 82);
+        public static readonly Color WaitBg = Color.FromArgb(66, 60, 44);
+        public static readonly Color OffBg = Color.FromArgb(33, 58, 88);
+        public static readonly Color Danger = Color.FromArgb(255, 100, 128);
+        public static readonly Color Btn = Color.FromArgb(33, 58, 88);
+        public static readonly Color BtnHover = Color.FromArgb(43, 74, 110);
+        public static readonly Color BtnDown = Color.FromArgb(27, 48, 74);
+        public static readonly Color BtnOff = Color.FromArgb(25, 45, 69);
+        public static readonly Color Input = Color.FromArgb(15, 29, 48);
+        public static readonly Color InputLine = Color.FromArgb(49, 77, 111);
+        public static readonly Color Polygon = Color.FromArgb(0, 103, 192);  // crop lines, over any picture
         public static readonly Color Coffee = Color.FromArgb(255, 221, 0);
-        public static readonly Color CoffeeHover = Color.FromArgb(255, 229, 64);
-        public static readonly Color CoffeeLine = Color.FromArgb(230, 196, 0);
 
         public const string IconFont = "Segoe MDL2 Assets";
+        public const string DisplayFont = "Bahnschrift";  // ships with Windows 10 1709+; GDI+ falls back by itself
+
+        public static readonly float Dpi = ScreenDpi();
+        static float ScreenDpi() { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return g.DpiX; }
+
+        // Menus follow the theme too. Call once, before the first window.
+        public static void Init() { ToolStripManager.Renderer = new MenuRenderer(); }
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string ids);
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
+
+        public static void DarkScrollBars(IntPtr h)
+        {
+            try { SetWindowTheme(h, "DarkMode_Explorer", null); } catch (Exception) { }
+        }
+
+        public static void DarkTitleBar(IntPtr h)
+        {
+            try
+            {
+                int on = 1, rail = ColorTranslator.ToWin32(Rail);
+                DwmSetWindowAttribute(h, 20, ref on, 4);    // dark mode (Windows 10 2004+)
+                DwmSetWindowAttribute(h, 35, ref rail, 4);  // caption color (Windows 11; ignored before)
+            }
+            catch (Exception) { }
+        }
 
         // 1.0 at Segoe UI 9pt / 96 dpi.
         public static float Scale(Control c) { return c.Font.Height / 15f; }
@@ -79,6 +106,68 @@ namespace XRWindowPanels
         }
     }
 
+    // Base of every window of the app: colors, title bar and scaling with the display's DPI.
+    class ThemedForm : Form
+    {
+        public ThemedForm()
+        {
+            Font = new Font("Segoe UI", 9f);
+            AutoScaleMode = AutoScaleMode.None;  // Ready() does it, evenly (font scaling stretches one side more)
+            BackColor = Theme.Bg;
+            ForeColor = Theme.Fg;
+        }
+
+        // Layout pixels per pixel at 96 dpi.
+        protected static float LayoutScale { get { return Theme.Dpi / 96f; } }
+
+        bool _ready;
+        // The constructors place everything for 96 dpi; this scales it once.
+        protected void Ready()
+        {
+            if (_ready) return;
+            _ready = true;
+            if (LayoutScale == 1f) return;
+            Scale(new SizeF(LayoutScale, LayoutScale));
+            int room = Screen.PrimaryScreen.WorkingArea.Height;
+            if (Height <= room) return;
+            AutoScroll = true;  // a small screen with a big scale
+            Size = new Size(Width + SystemInformation.VerticalScrollBarWidth, room);
+        }
+        protected override void CreateHandle() { Ready(); base.CreateHandle(); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkTitleBar(Handle); }
+    }
+
+    class MenuRenderer : ToolStripProfessionalRenderer
+    {
+        class Colors : ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground { get { return Theme.Card; } }
+            public override Color ImageMarginGradientBegin { get { return Theme.Card; } }
+            public override Color ImageMarginGradientMiddle { get { return Theme.Card; } }
+            public override Color ImageMarginGradientEnd { get { return Theme.Card; } }
+            public override Color MenuBorder { get { return Theme.InputLine; } }
+            public override Color MenuItemBorder { get { return Theme.BtnHover; } }
+            public override Color MenuItemSelected { get { return Theme.BtnHover; } }
+            public override Color SeparatorDark { get { return Theme.Line; } }
+            public override Color SeparatorLight { get { return Theme.Card; } }
+        }
+
+        public MenuRenderer() : base(new Colors()) { RoundedEdges = false; }
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = !e.Item.Enabled ? Theme.Disabled : (e.Item.ForeColor == SystemColors.ControlText ? Theme.Fg : e.Item.ForeColor);
+            base.OnRenderItemText(e);
+        }
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e) { e.ArrowColor = Theme.Muted; base.OnRenderArrow(e); }
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            using (var f = new Font(Theme.IconFont, 9f))
+                TextRenderer.DrawText(e.Graphics, "\uE73E", f, e.ImageRectangle, Theme.Accent,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+    }
+
     // Base for fully owner-drawn controls.
     class Painted : Control
     {
@@ -92,7 +181,7 @@ namespace XRWindowPanels
     }
 
     // ------------------------------------------------------------------ Buttons
-    enum ButtonStyle { Normal, Accent, Ghost, Coffee, Swatch }
+    enum ButtonStyle { Normal, Accent, Ghost, Nav, Swatch }
 
     class RoundButton : Button
     {
@@ -102,7 +191,8 @@ namespace XRWindowPanels
 
         public ButtonStyle Style { get { return _style; } set { _style = value; Invalidate(); } }
         public Color SwatchColor { get { return _swatch; } set { _swatch = value; Invalidate(); } }
-        public string IconGlyph;  // optional Segoe MDL2 Assets glyph drawn instead of the text
+        public string IconGlyph;  // optional Segoe MDL2 Assets glyph, before the text (or alone)
+        public Color IconColor = Color.Empty;
 
         public RoundButton()
         {
@@ -129,38 +219,50 @@ namespace XRWindowPanels
             {
                 case ButtonStyle.Accent:
                     fill = _down ? Theme.AccentDown : (_hover ? Theme.AccentHover : Theme.Accent);
-                    line = fill; fore = Color.White; break;
+                    line = Color.Empty; fore = Theme.Ink; break;
                 case ButtonStyle.Ghost:
-                    fill = _down ? Theme.BtnDown : (_hover ? Theme.BtnHover : Theme.ParentBack(this));
-                    line = _hover ? Theme.BtnLine : Color.Empty; fore = Theme.Fg; break;
-                case ButtonStyle.Coffee:
-                    fill = _down ? Theme.CoffeeLine : (_hover ? Theme.CoffeeHover : Theme.Coffee);
-                    line = Theme.CoffeeLine; fore = Color.Black; break;
+                case ButtonStyle.Nav:
+                    fill = _down ? Theme.BtnDown : (_hover ? Theme.Btn : Theme.ParentBack(this));
+                    line = Color.Empty; fore = _hover ? Theme.Fg : (_style == ButtonStyle.Nav ? Color.FromArgb(196, 211, 227) : Theme.Muted); break;
                 case ButtonStyle.Swatch:
-                    fill = _swatch; line = Theme.InputLine; fore = Color.Empty; break;
+                    fill = _swatch; line = Theme.Muted; fore = Color.Empty; break;
                 default:
                     fill = _down ? Theme.BtnDown : (_hover ? Theme.BtnHover : Theme.Btn);
-                    line = Theme.BtnLine; fore = Theme.Fg; break;
+                    line = Color.Empty; fore = Theme.Fg; break;
             }
             if (!Enabled)
             {
-                if (_style != ButtonStyle.Swatch) { fill = Theme.BtnDown; line = Theme.Line; }
+                if (_style != ButtonStyle.Swatch) fill = Theme.BtnOff;
                 fore = Theme.Disabled;
             }
-            Theme.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 5 * s, fill, line);
+            Theme.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 6 * s, fill, line);
+            if (Focused && ShowFocusCues)
+                using (var path = Theme.Round(new RectangleF(1.5f, 1.5f, Width - 3.5f, Height - 3.5f), 5 * s))
+                using (var pen = new Pen(_style == ButtonStyle.Accent ? Theme.Ink : Theme.Accent, 1.5f)) g.DrawPath(pen, path);
             if (_style == ButtonStyle.Swatch) return;
 
-            var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                        TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-            if (!string.IsNullOrEmpty(IconGlyph))
+            const TextFormatFlags mid = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
+            using (var bold = _style == ButtonStyle.Accent ? new Font(Font, FontStyle.Bold) : null)
             {
-                using (var f = new Font(Theme.IconFont, Font.SizeInPoints))
-                    TextRenderer.DrawText(g, IconGlyph, f, ClientRectangle, fore, flags);
-                return;
+                var font = bold ?? Font;
+                var rc = ClientRectangle;
+                if (string.IsNullOrEmpty(IconGlyph))
+                {
+                    rc.Inflate(-(int)(4 * s), 0);
+                    TextRenderer.DrawText(g, Text, font, rc, fore, mid | TextFormatFlags.HorizontalCenter);
+                    return;
+                }
+                Color ic = Enabled && IconColor != Color.Empty ? IconColor : fore;
+                using (var f = new Font(Theme.IconFont, Font.SizeInPoints * (Text.Length > 0 ? 1.15f : 1f)))
+                {
+                    if (Text.Length == 0) { TextRenderer.DrawText(g, IconGlyph, f, rc, ic, mid | TextFormatFlags.HorizontalCenter); return; }
+                    int iw = (int)(24 * s), left;
+                    if (_style == ButtonStyle.Nav) left = (int)(8 * s);
+                    else left = Math.Max((int)(4 * s), (Width - iw - TextRenderer.MeasureText(g, Text, font).Width) / 2);
+                    TextRenderer.DrawText(g, IconGlyph, f, new Rectangle(left, 0, iw, Height), ic, mid | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding);
+                    TextRenderer.DrawText(g, Text, font, new Rectangle(left + iw, 0, Width - left - iw - (int)(2 * s), Height), fore, mid);
+                }
             }
-            var rc = ClientRectangle;
-            rc.Inflate(-(int)(4 * s), 0);
-            TextRenderer.DrawText(g, Text, Font, rc, fore, flags);
         }
     }
 
@@ -212,14 +314,18 @@ namespace XRWindowPanels
             float tw = 36 * s, th = 18 * s;
             var track = new RectangleF(0.5f, (Height - th) / 2f, tw, th);
             bool on = Checked;
-            Color fill = on ? (Enabled ? (_hover ? Theme.AccentHover : Theme.Accent) : Theme.Disabled) : Color.White;
-            Color line = on ? fill : (Enabled ? Theme.ToggleLine : Theme.Disabled);
+            Color fill = on ? (Enabled ? (_hover ? Theme.AccentHover : Theme.Accent) : Theme.Disabled) : (_hover && Enabled ? Theme.BtnHover : Theme.Btn);
+            Color line = on || !Enabled ? Color.Empty : Theme.InputLine;
             Theme.Fill(g, track, th / 2, fill, line);
 
             float k = (on ? 14 : 12) * s;
             float kx = on ? track.Right - k - 3 * s : track.X + 3 * s + (_hover ? 0.5f * s : 0);
-            using (var b = new SolidBrush(on ? Color.White : (Enabled ? Color.FromArgb(93, 93, 93) : Theme.Disabled)))
+            using (var b = new SolidBrush(on ? Theme.Ink : (Enabled ? Theme.Muted : Theme.Disabled)))
                 g.FillEllipse(b, kx, track.Y + (th - k) / 2f, k, k);
+
+            if (Focused && ShowFocusCues)
+                using (var path = Theme.Round(RectangleF.Inflate(track, 0, 2), th / 2 + 2))
+                using (var pen = new Pen(on ? Theme.Fg : Theme.Accent, 1.5f)) g.DrawPath(pen, path);
 
             var rc = new Rectangle((int)(tw + 9 * s), 0, Width - (int)(tw + 9 * s), Height);
             TextRenderer.DrawText(g, Text, Font, rc, Enabled ? Theme.Fg : Theme.Disabled,
@@ -286,14 +392,14 @@ namespace XRWindowPanels
             float s = Theme.Scale(this);
             var w = SegmentWidths();
             int total = PreferredWidth();
-            Theme.Fill(g, new RectangleF(0.5f, 0.5f, total - 1, Height - 1.5f), 6 * s, Theme.SegBg, Theme.Line);
+            Theme.Fill(g, new RectangleF(0.5f, 0.5f, total - 1, Height - 1.5f), 7 * s, Theme.Rail, Color.Empty);
             float x = 2 * s;
             for (int i = 0; i < w.Length; i++)
             {
                 var r = new RectangleF(x, 2 * s, w[i], Height - 4 * s - 1);
                 bool on = i == _sel;
-                if (on) Theme.Fill(g, r, 4 * s, Color.White, Enabled ? Theme.BtnLine : Theme.Line);
-                Color fore = !Enabled ? Theme.Disabled : (on ? Theme.Fg : Theme.Muted);
+                if (on) Theme.Fill(g, r, 5 * s, Enabled ? Theme.Accent : Theme.BtnOff, Color.Empty);
+                Color fore = !Enabled ? Theme.Disabled : (on ? Theme.Ink : Theme.Muted);
                 using (var f = on ? new Font(Font, FontStyle.Bold) : new Font(Font, FontStyle.Regular))
                     TextRenderer.DrawText(g, _items[i], f, Rectangle.Round(r), fore,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
@@ -367,12 +473,11 @@ namespace XRWindowPanels
             float t = _max > _min ? (float)(_value - _min) / (_max - _min) : 0;
             float kx = x0 + (x1 - x0) * t;
             Color acc = Enabled ? Theme.Accent : Theme.Disabled;
-            Theme.Fill(g, new RectangleF(x0, cy - 2 * s, x1 - x0, 4 * s), 2 * s, Color.FromArgb(200, 200, 200), Color.Empty);
+            Theme.Fill(g, new RectangleF(x0, cy - 2 * s, x1 - x0, 4 * s), 2 * s, Theme.Btn, Color.Empty);
             if (kx > x0) Theme.Fill(g, new RectangleF(x0, cy - 2 * s, kx - x0, 4 * s), 2 * s, acc, Color.Empty);
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, kx - r, cy - r, 2 * r, 2 * r);
-            using (var p = new Pen(Theme.BtnLine)) g.DrawEllipse(p, kx - r, cy - r, 2 * r, 2 * r);
-            float ir = r * (_drag ? 0.62f : 0.5f);
-            using (var b = new SolidBrush(acc)) g.FillEllipse(b, kx - ir, cy - ir, 2 * ir, 2 * ir);
+            float kr = r * (_drag ? 1f : 0.88f);
+            using (var b = new SolidBrush(acc)) g.FillEllipse(b, kx - kr, cy - kr, 2 * kr, 2 * kr);
+            using (var b = new SolidBrush(Theme.Card)) g.FillEllipse(b, kx - kr * 0.36f, cy - kr * 0.36f, kr * 0.72f, kr * 0.72f);
         }
     }
 
@@ -394,10 +499,156 @@ namespace XRWindowPanels
             g.Clear(Theme.ParentBack(this));
             Theme.Smooth(g);
             float s = Theme.Scale(this);
-            Theme.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 8 * s, Theme.Card, Theme.Line);
+            Theme.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10 * s, Theme.Card, Color.Empty);
+            PaintBack(g, s);
             if (Caption.Length > 0)
-                using (var f = new Font(Font.FontFamily, Font.SizeInPoints * 0.85f, FontStyle.Bold))
-                    TextRenderer.DrawText(g, Caption.ToUpperInvariant(), f, new Point((int)(12 * s), (int)(10 * s)), Theme.Muted);
+                using (var f = new Font(Theme.DisplayFont, Font.SizeInPoints * 1.28f, FontStyle.Bold))
+                    TextRenderer.DrawText(g, Caption, f, new Point((int)(13 * s), (int)(10 * s)), Theme.Fg);
+        }
+
+        protected virtual void PaintBack(Graphics g, float s) { }
+    }
+
+    // Top card: the slanted stripe turns orange while a VR game is connected.
+    class HeroCard : Card
+    {
+        bool _live;
+        public bool Live { get { return _live; } set { if (_live != value) { _live = value; Invalidate(); } } }
+
+        protected override void PaintBack(Graphics g, float s)
+        {
+            float x = Width - 196 * s, h = Height - 1, slant = h * 0.42f;
+            Stripe(g, x - 7 * s, 58 * s, slant, h, _live ? Color.FromArgb(70, Theme.Livery) : Color.FromArgb(27, 48, 74));
+            Stripe(g, x, 44 * s, slant, h, _live ? Theme.Livery : Theme.Btn);
+        }
+
+        static void Stripe(Graphics g, float x, float w, float slant, float h, Color c)
+        {
+            using (var b = new SolidBrush(c))
+                g.FillPolygon(b, new[] { new PointF(x + slant, 0), new PointF(x + slant + w, 0), new PointF(x + w, h), new PointF(x, h) });
+        }
+    }
+
+    // ------------------------------------------------------------------ Drop-down list
+    class FlatCombo : ComboBox
+    {
+        bool _hover;
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct ComboInfo { public int Size, L1, T1, R1, B1, L2, T2, R2, B2, State; public IntPtr Combo, Edit, List; }
+        [DllImport("user32.dll")] static extern bool GetComboBoxInfo(IntPtr h, ref ComboInfo info);
+
+        public FlatCombo()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            DropDownStyle = ComboBoxStyle.DropDownList;
+            DrawMode = DrawMode.OwnerDrawFixed;
+            FlatStyle = FlatStyle.Flat;
+            BackColor = Theme.Input;
+            ForeColor = Theme.Fg;
+            MaxDropDownItems = 14;
+            ItemHeight = 22;
+        }
+
+        protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); ItemHeight = (int)(22 * Theme.Scale(this)); }
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            var info = new ComboInfo { Size = Marshal.SizeOf(typeof(ComboInfo)) };
+            if (GetComboBoxInfo(Handle, ref info) && info.List != IntPtr.Zero) Theme.DarkScrollBars(info.List);
+        }
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); _hover = true; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); _hover = false; Invalidate(); }
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); Invalidate(); }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
+        protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }
+        protected override void OnDropDownClosed(EventArgs e) { base.OnDropDownClosed(e); Invalidate(); }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { e.Graphics.Clear(Theme.ParentBack(this)); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            Theme.Smooth(g);
+            float s = Theme.Scale(this);
+            Theme.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 6 * s, Enabled ? Theme.Input : Theme.BtnOff,
+                       !Enabled ? Color.Empty : Focused ? Theme.Accent : _hover ? Theme.Muted : Theme.InputLine);
+            int bw = (int)(26 * s);
+            string text = SelectedIndex >= 0 ? GetItemText(Items[SelectedIndex]) : (string)Tag ?? "";  // Tag: hint while nothing is picked
+            TextRenderer.DrawText(g, text, Font, new Rectangle((int)(6 * s), 0, Width - bw - (int)(6 * s), Height),
+                !Enabled ? Theme.Disabled : SelectedIndex >= 0 ? Theme.Fg : Theme.Muted,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            using (var f = new Font(Theme.IconFont, Font.SizeInPoints * 0.8f))
+                TextRenderer.DrawText(g, "\uE70D", f, new Rectangle(Width - bw, 0, bw - (int)(2 * s), Height), Enabled ? Theme.Muted : Theme.Disabled,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
+        protected override void OnDrawItem(DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            bool sel = (e.State & DrawItemState.Selected) != 0;
+            using (var b = new SolidBrush(sel ? Theme.Accent : Theme.Input)) e.Graphics.FillRectangle(b, e.Bounds);
+            var r = e.Bounds;
+            r.X += (int)(6 * Theme.Scale(this));
+            r.Width -= (int)(6 * Theme.Scale(this));
+            TextRenderer.DrawText(e.Graphics, GetItemText(Items[e.Index]), Font, r, sel ? Theme.Ink : Theme.Fg,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+    }
+
+    // ------------------------------------------------------------------ Number box
+    class NumberBox : NumericUpDown
+    {
+        public NumberBox()
+        {
+            BorderStyle = BorderStyle.FixedSingle;
+            BackColor = Theme.Input;
+            ForeColor = Theme.Fg;
+            Controls[0].Paint += PaintArrows;  // the up/down buttons
+            Controls[0].MouseUp += delegate { Controls[0].Invalidate(); };
+        }
+
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); BackColor = Enabled ? Theme.Input : Theme.BtnOff; Controls[0].Invalidate(); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            var g = e.Graphics;
+            using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, ClientRectangle);
+            using (var p = new Pen(Enabled ? Theme.InputLine : Theme.BtnOff)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+        }
+
+        // Windows Forms puts the text at the top; these are the moments when it does.
+        protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); CenterText(); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); CenterText(); }
+        protected override void OnFontChanged(EventArgs e) { base.OnFontChanged(e); CenterText(); }
+
+        void CenterText()
+        {
+            if (Controls.Count < 2) return;  // still in the base constructor
+            // Only the place: changing its size makes the base class lay it out again.
+            Controls[1].Location = new Point((int)(5 * Theme.Scale(this)), 3);
+        }
+
+        void PaintArrows(object o, PaintEventArgs e)
+        {
+            var c = (Control)o;
+            var g = e.Graphics;
+            float s = Theme.Scale(this), cx = c.Width / 2f, half = c.Height / 2f;
+            var at = c.PointToClient(MousePosition);
+            bool over = Enabled && c.ClientRectangle.Contains(at);
+            g.Clear(BackColor);
+            if (over)
+                using (var b = new SolidBrush(MouseButtons == MouseButtons.Left ? Theme.BtnDown : Theme.BtnHover))
+                    g.FillRectangle(b, 0, at.Y < half ? 0 : half, c.Width, half);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var b = new SolidBrush(Enabled ? Theme.Muted : Theme.Disabled))
+            {
+                float w = 3.5f * s, h = 3.5f * s, up = half / 2, dn = half * 1.5f;
+                g.FillPolygon(b, new[] { new PointF(cx - w, up + h / 2), new PointF(cx + w, up + h / 2), new PointF(cx, up - h / 2) });
+                g.FillPolygon(b, new[] { new PointF(cx - w, dn - h / 2), new PointF(cx + w, dn - h / 2), new PointF(cx, dn + h / 2) });
+            }
         }
     }
 
@@ -422,7 +673,7 @@ namespace XRWindowPanels
         protected override void OnEnabledChanged(EventArgs e)
         {
             base.OnEnabledChanged(e);
-            Box.BackColor = Enabled ? Theme.Input : Theme.BtnDown;
+            Box.BackColor = Enabled ? Theme.Input : Theme.BtnOff;
         }
         protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); Box.Focus(); }
 
@@ -438,10 +689,8 @@ namespace XRWindowPanels
             Theme.Smooth(g);
             float s = Theme.Scale(this);
             var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-            Theme.Fill(g, r, 5 * s, Enabled ? Theme.Input : Theme.BtnDown, Theme.InputLine);
-            if (Box.Focused)
-                using (var p = new Pen(Theme.Accent, 2 * s))
-                    g.DrawLine(p, r.X + 4 * s, r.Bottom - s, r.Right - 4 * s, r.Bottom - s);
+            Theme.Fill(g, r, 6 * s, Enabled ? Theme.Input : Theme.BtnOff,
+                       !Enabled ? Color.Empty : Box.Focused ? Theme.Accent : Theme.InputLine);
         }
     }
 
@@ -495,6 +744,8 @@ namespace XRWindowPanels
             SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
         }
 
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Theme.DarkScrollBars(Handle); }
+
         protected override void OnFontChanged(EventArgs e)
         {
             base.OnFontChanged(e);
@@ -510,31 +761,26 @@ namespace XRWindowPanels
             Theme.Smooth(g);
             bool sel = (e.State & DrawItemState.Selected) != 0;
             var r = new RectangleF(e.Bounds.X + 0.5f, e.Bounds.Y + 2 * s, e.Bounds.Width - 1.5f, e.Bounds.Height - 4 * s);
-            if (sel)
-            {
-                Theme.Fill(g, r, 6 * s, Color.White, Theme.Line);
-                Theme.Fill(g, new RectangleF(r.X + 1, r.Y + r.Height * 0.25f, 3 * s, r.Height * 0.5f), 1.5f * s, Theme.Accent, Color.Empty);
-            }
+            if (sel) Theme.Fill(g, r, 7 * s, Theme.Accent, Color.Empty);
 
             var row = Describe != null ? Describe(Items[e.Index]) : new PanelRow { Name = Items[e.Index].ToString(), Detail = "" };
             float d = 8 * s, dx = r.X + 12 * s, dy = r.Y + (r.Height - d) / 2;
-            switch (row.Dot)
-            {
-                case DotKind.Ok: using (var b = new SolidBrush(Theme.Ok)) g.FillEllipse(b, dx, dy, d, d); break;
-                case DotKind.Wait: using (var b = new SolidBrush(Color.FromArgb(232, 160, 0))) g.FillEllipse(b, dx, dy, d, d); break;
-                case DotKind.Idle: using (var b = new SolidBrush(Theme.Muted)) g.FillEllipse(b, dx, dy, d, d); break;
-                default: using (var p = new Pen(Theme.Muted, 1.5f * s)) g.DrawEllipse(p, dx, dy, d, d); break;
-            }
+            // Darker dots over the light selected row.
+            Color dot = row.Dot == DotKind.Ok ? (sel ? Color.FromArgb(8, 104, 70) : Theme.Ok)
+                      : row.Dot == DotKind.Wait ? (sel ? Color.FromArgb(150, 78, 0) : Theme.Wait)
+                      : (sel ? Color.FromArgb(58, 88, 118) : Theme.Muted);
+            if (row.Dot == DotKind.Off) using (var p = new Pen(dot, 1.5f * s)) g.DrawEllipse(p, dx, dy, d, d);
+            else using (var b = new SolidBrush(dot)) g.FillEllipse(b, dx, dy, d, d);
 
             int tx = (int)(dx + d + 9 * s), tw = (int)(r.Right - tx - 6 * s);
             int lh = Font.Height;
             int ty = (int)(r.Y + (r.Height - 2 * lh) / 2);
             using (var f = new Font(Font, FontStyle.Bold))
-                TextRenderer.DrawText(g, row.Name, f, new Rectangle(tx, ty, tw, lh), Theme.Fg,
-                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, row.Name, f, new Rectangle(tx, ty, tw, lh), sel ? Theme.Ink : Theme.Fg,
+                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             using (var f = new Font(Font.FontFamily, Font.SizeInPoints * 0.9f))
-                TextRenderer.DrawText(g, row.Detail, f, new Rectangle(tx, ty + lh, tw, lh), Theme.Muted,
-                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, row.Detail, f, new Rectangle(tx, ty + lh, tw, lh), sel ? Color.FromArgb(40, 66, 94) : Theme.Muted,
+                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 }
