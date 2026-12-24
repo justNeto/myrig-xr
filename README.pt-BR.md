@@ -32,6 +32,9 @@ Para remover, use **Configurações > Aplicativos > MyRig XR** no Windows. O `co
 - **Janela**: escolha a janela na lista. Ela é identificada por "Título contém" e "Processo". Para janelas cujo título muda (como as abas do Chrome), apague o título e deixe só o processo.
 - **Mostrar cursor do mouse**: desenha o cursor quando ele está sobre a janela. Desligado por padrão.
 - **Tipo de janela** (Qualquer / Overlay / Janela normal): para apps com várias janelas de mesmo nome, como uma janela de configuração e um overlay (o FlyLap, por exemplo). A lista mostra o tipo e o tamanho de cada janela (`· overlay 840x520`), e escolher uma já preenche isso sozinho.
+- **Recortar…** (no alto do cartão Janela): mostra no VR só uma parte da janela, do monitor ou da página web. O app captura uma imagem e você arrasta para desenhar um retângulo; arraste um canto para ajustar ou por dentro para mover. Para outras formas, clique numa linha para pôr mais pontos. O painel no VR acompanha cada mudança, e **Cancelar** volta o recorte de antes. Para tirar o recorte, clique em **Recomeçar** e **Salvar**.
+  - A largura do painel passa a ser a do recorte, então a parte escolhida aparece maior: ajuste em **Tamanho**. O recorte é proporcional à janela: se ela mudar de tamanho, ele acompanha.
+  - A janela precisa estar aberta e não minimizada para a imagem do editor. Essa imagem é apagada logo depois de lida. Escolher outra janela no painel tira o recorte.
 - **Monitor inteiro**: o topo da lista de janelas tem os seus monitores (`🖥 Monitor 1 · 3440x1440`). Escolher um espelha o monitor inteiro, começando com 15 atualizações/s. Tudo o que aparece nesse monitor vai para o VR, inclusive notificações, e se a janela de espelho do VR do jogo estiver nele você vê o VR dentro do VR.
   - Só aparecem os monitores que estendem a área de trabalho. Um monitor duplicando a tela, ou desligado nas configurações de tela do Windows, não aparece: escolha **Estender estas telas** em Configurações → Sistema → Tela.
 - **Página web**: o primeiro item da lista de janelas (`🌐 Página web (endereço)…`) transforma o painel numa página web. Digite o endereço, por exemplo `localhost:8888/Dash` para um painel do SimHub, ou qualquer página `https://`.
@@ -162,6 +165,7 @@ Ferramenta de teste sem VR:
 capture_test --list
 capture_test --config
 capture_test "Google Chrome" saida.bmp
+capture_test "" saida.bmp --process chrome.exe --quick
 capture_test --cameras
 capture_test --camera "EMEET" saida.bmp --size 1280x720 --fps 60 --crop 10,0,10,20 --mirror
 capture_test --camera "EMEET" saida.bmp --mask "0.1,0.1;0.9,0.1;0.5,0.9" --feather 4

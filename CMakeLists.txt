@@ -7,7 +7,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # The app was called "XR Window Panels" until 0.10. File names, the data folder, the registry
 # entries and the OpenXR layer name still use the old name on purpose: installs update in place
 # (one layer, same settings) and saved panels and other tools that refer to them keep working.
-project(XRWindowPanels VERSION 0.11.0 LANGUAGES CXX)
+project(XRWindowPanels VERSION 0.12.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

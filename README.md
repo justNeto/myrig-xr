@@ -32,6 +32,9 @@ To remove it, use **Settings > Apps > MyRig XR** in Windows. Your `config.ini` i
 - **Window**: pick the window from the list. It is matched by "Title contains" and "Process". For windows whose title changes (such as Chrome tabs), clear the title and keep only the process.
 - **Show mouse cursor**: draws the mouse cursor when it is over the window. Off by default.
 - **Window type** (Any / Overlay / Normal window): for apps that have several windows with the same name, such as a settings window and an overlay (FlyLap, for example). The list shows each window's type and size (`· overlay 840x520`), and picking one fills this in automatically.
+- **Crop…** (top of the Window card): shows only a part of the window, monitor or web page in VR. The app takes a picture and you drag to draw a rectangle; drag a corner to adjust it or drag inside to move it. For other shapes, click a line to add points. The panel in VR follows every change, and **Cancel** brings the previous crop back. To remove the crop, click **Start over** and **Save**.
+  - The panel's width becomes the width of the crop, so the chosen part looks bigger: adjust it with **Size**. The crop is proportional to the window: if the window is resized, it follows.
+  - The window has to be open and not minimized for the editor's picture. That picture is deleted as soon as it is read. Picking another window for the panel removes the crop.
 - **Whole monitor**: the top of the window list has your monitors (`🖥 Monitor 1 · 3440x1440`). Picking one mirrors that whole monitor, starting at 15 updates/s. Everything on that monitor shows up in VR, notifications included, and if the game's VR mirror window is on it you will see VR inside VR.
   - Only monitors that extend the desktop are listed. A monitor set to duplicate the screen, or turned off in Windows display settings, does not show up: choose **Extend these displays** in Settings → System → Display.
 - **Web page**: the first entry of the window list (`🌐 Web page (address)…`) turns the panel into a web page. Type the address, for example `localhost:8888/Dash` for a SimHub dashboard, or any `https://` page.
@@ -162,6 +165,7 @@ Test tool that works without VR:
 capture_test --list
 capture_test --config
 capture_test "Google Chrome" output.bmp
+capture_test "" output.bmp --process chrome.exe --quick
 capture_test --cameras
 capture_test --camera "EMEET" output.bmp --size 1280x720 --fps 60 --crop 10,0,10,20 --mirror
 capture_test --camera "EMEET" output.bmp --mask "0.1,0.1;0.9,0.1;0.5,0.9" --feather 4

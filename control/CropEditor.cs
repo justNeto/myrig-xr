@@ -1,5 +1,5 @@
-// Polygon crop editor for camera panels. It covers the main window (so it also shows up in the
-// control app's own VR panel): a picture of the camera, the polygon on top, and the buttons.
+// Polygon crop editor: cameras, and windows, monitors and web pages (window mode). It covers the main window (so it also shows up in the
+// control app's own VR panel): a picture of the source, the polygon on top, and the buttons.
 // Points are kept in 0..1 of the picture as shown (after mirror/flip); the caller converts them.
 using System;
 using System.Collections.Generic;
@@ -68,12 +68,19 @@ namespace XRWindowPanels
 
         int _drag = -1, _selected = -1, _hover = -1;
         bool _movingAll, _pressed, _moved;
+
+        // Window mode: dragging on the empty picture draws a rectangle, which stays a rectangle while
+        // its corners are moved; no steering wheel and no camera format.
+        readonly bool _window;
+        bool _drawing;
+        int _rectDrag;  // RectKind() when the drag started
         Point _downAt;
         PointF _lastNorm;
         List<PointF> _before;
 
-        public CropEditor(string title)
+        public CropEditor(string title, bool window)
         {
+            _window = window;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
             BackColor = Theme.Bg;
@@ -89,7 +96,7 @@ namespace XRWindowPanels
             _rect = new RoundButton { Text = L.T("Rectangle", "Retângulo") };
             _clear = new RoundButton { Text = L.T("Start over", "Recomeçar") };
             _undo = new RoundButton { Text = L.T("Undo", "Desfazer") };
-            _photo = new RoundButton { Text = L.T("New picture", "Nova foto") };
+            _photo = new RoundButton { Text = window ? L.T("New picture", "Nova imagem") : L.T("New picture", "Nova foto") };
             _feather = new NumberBox { Minimum = 0, Maximum = 40 };
             _cancel = new RoundButton { Text = L.T("Cancel", "Cancelar") };
             _save = new RoundButton { Text = L.T("Save", "Salvar"), Style = ButtonStyle.Accent };
@@ -110,8 +117,10 @@ namespace XRWindowPanels
             var tips = new ToolTip();
             tips.SetToolTip(_rect, L.T("A rectangle a little inside the picture, to adjust", "Um retângulo um pouco para dentro da foto, para ajustar"));
             tips.SetToolTip(_clear, L.T("Removes every point (no crop)", "Apaga todos os pontos (sem recorte)"));
-            tips.SetToolTip(_photo, L.T("Takes a new picture with the camera", "Tira uma foto nova com a câmera"));
-            tips.SetToolTip(_feather, L.T("Fades the edge of the crop over this many camera pixels", "Esmaece a borda do recorte nessa quantidade de pixels da câmera"));
+            tips.SetToolTip(_photo, window ? L.T("Takes a new picture of the window", "Captura a janela de novo")
+                                           : L.T("Takes a new picture with the camera", "Tira uma foto nova com a câmera"));
+            tips.SetToolTip(_feather, window ? L.T("Fades the edge of the crop over this many pixels", "Esmaece a borda do recorte nessa quantidade de pixels")
+                                             : L.T("Fades the edge of the crop over this many camera pixels", "Esmaece a borda do recorte nessa quantidade de pixels da câmera"));
             tips.SetToolTip(_wheelChk, L.T("For a wheel that is not round (GT, formula): the crop turns with the wheel's angle. Take the picture with the wheel straight and drag the ⊕ to the center of the wheel.",
                                            "Para volante que não é redondo (GT, fórmula): o recorte gira com o ângulo do volante. Tire a foto com o volante reto e arraste o ⊕ para o centro do volante."));
             tips.SetToolTip(_range, L.T("The wheel's rotation lock to lock, the same as in the wheel's software (e.g. 900°)", "A rotação do volante de batente a batente, a mesma do software da base (ex.: 900°)"));
@@ -155,6 +164,8 @@ namespace XRWindowPanels
             Controls.AddRange(new Control[] { _title, _hint, _rect, _clear, _undo, _photo, featherLabel, _feather, px, _info, _warn, _bigger, _cancel, _save,
                                               _wheelChk, _rangeLabel, _range, _deg, _invertChk, _delayLabel, _delay, _ms, _detect,
                                               _zoomOut, _zoomFit, _zoomIn });
+            if (window)
+                foreach (Control c in new Control[] { _wheelChk, _rangeLabel, _range, _deg, _invertChk, _delayLabel, _delay, _ms, _detect }) c.Visible = false;
             tips.SetToolTip(_bigger, L.T("The camera's 4K format (30 fps): the crop gets 3× more detail", "O formato 4K da câmera (30 fps): o recorte ganha 3× mais detalhe"));
             _bigger.Click += delegate { if (WantBigger != null) WantBigger(); };
 
@@ -206,6 +217,7 @@ namespace XRWindowPanels
             if (_picture != null) _picture.Dispose();
             _picture = picture;
             _message = message ?? "";
+            UpdateInfo();
             Invalidate();
         }
 
@@ -285,7 +297,13 @@ namespace XRWindowPanels
             _zoomFit.Text = Math.Round(_zoom * 100) + "%";
             _zoomOut.Enabled = _zoomFit.Enabled = _zoom > 1f;
             _zoomIn.Enabled = _zoom < MaxZoom;
-            _hint.Text = _zoom > 1f
+            if (_window)
+                _hint.Text = _zoom > 1f
+                    ? L.T("Drag the picture to move around · drag a point, or select it and use the arrow keys (1 pixel, Shift = 10)",
+                          "Arraste a imagem para andar por ela · arraste um ponto, ou selecione e use as setas (1 pixel, Shift = 10)")
+                    : L.T("Drag to draw a rectangle · drag a corner to adjust · drag inside to move · click a line to add a point · wheel zooms",
+                          "Arraste para desenhar um retângulo · arraste um canto para ajustar · por dentro move · clique na linha põe ponto · roda dá zoom");
+            else _hint.Text = _zoom > 1f
                 ? L.T("Drag the picture to move around · drag a point, or select it and use the arrow keys (1 camera pixel, Shift = 10)",
                       "Arraste a foto para andar por ela · arraste um ponto, ou selecione e use as setas (1 pixel da câmera, Shift = 10)")
                 : L.T("Click to add points · drag a point to move it · click a line to insert · right-click deletes · drag inside moves it all · wheel zooms",
@@ -372,6 +390,40 @@ namespace XRWindowPanels
             return inside;
         }
 
+        // 0 = not an upright rectangle, 1 = its first edge is horizontal, 2 = vertical.
+        int RectKind()
+        {
+            if (Points.Count != 4) return 0;
+            Func<float, float, bool> same = delegate (float a, float b) { return Math.Abs(a - b) < 1e-5f; };
+            PointF p = Points[0], q = Points[1], r = Points[2], s = Points[3];
+            if (same(p.X, r.X) || same(p.Y, r.Y)) return 0;
+            if (same(p.Y, q.Y) && same(q.X, r.X) && same(r.Y, s.Y) && same(s.X, p.X)) return 1;
+            if (same(p.X, q.X) && same(q.Y, r.Y) && same(r.X, s.X) && same(s.Y, p.Y)) return 2;
+            return 0;
+        }
+
+        // Moves one point. rectKind != 0: the corners next to it follow, so it stays a rectangle
+        // (at least MinSide pixels each way).
+        const float MinSide = 16;
+        void MovePoint(int i, PointF to, int rectKind)
+        {
+            if (rectKind != 0)
+            {
+                PointF p = Points[i], far = Points[(i + 2) % 4];
+                float mx = MinSide / Math.Max(MinSide, _camSize.Width), my = MinSide / Math.Max(MinSide, _camSize.Height);
+                to.X = p.X < far.X ? Math.Min(to.X, far.X - mx) : Math.Max(to.X, far.X + mx);
+                to.Y = p.Y < far.Y ? Math.Min(to.Y, far.Y - my) : Math.Max(to.Y, far.Y + my);
+            }
+            to = new PointF(Math.Max(0f, Math.Min(1f, to.X)), Math.Max(0f, Math.Min(1f, to.Y)));
+            Points[i] = to;
+            if (rectKind == 0) return;
+            int next = (i + 1) % 4, prev = (i + 3) % 4;
+            bool nextSameRow = (rectKind == 1) == (i % 2 == 0);
+            int row = nextSameRow ? next : prev, col = nextSameRow ? prev : next;
+            Points[row] = new PointF(Points[row].X, to.Y);
+            Points[col] = new PointF(to.X, Points[col].Y);
+        }
+
         void Remember()
         {
             _undoStack.Push(new List<PointF>(Points));
@@ -404,12 +456,13 @@ namespace XRWindowPanels
                 pw = (int)Math.Round((Points.Max(p => p.X) - Points.Min(p => p.X)) * _camSize.Width);
                 ph = (int)Math.Round((Points.Max(p => p.Y) - Points.Min(p => p.Y)) * _camSize.Height);
             }
-            string size = pw + "×" + ph + " px";
-            if (Points.Count == 0) _info.Text = L.T("No crop", "Sem recorte") + " · " + size;
+            string size = " · " + pw + "×" + ph + " px";
+            if (_window && _picture == null) size = "";  // the window's size is not known yet
+            if (Points.Count == 0) _info.Text = L.T("No crop", "Sem recorte") + size;
             else if (Points.Count < 3) _info.Text = L.T("Add at least 3 points", "Ponha pelo menos 3 pontos");
-            else _info.Text = string.Format(L.T("{0} points", "{0} pontos"), Points.Count) + (Points.Count >= MaxPoints ? L.T(" (max.)", " (máx.)") : "") + " · " + size;
+            else _info.Text = string.Format(L.T("{0} points", "{0} pontos"), Points.Count) + (Points.Count >= MaxPoints ? L.T(" (max.)", " (máx.)") : "") + size;
             // A small crop of a small format has few pixels: it looks soft in VR.
-            bool few = Points.Count >= 3 && pw < 640 && _camSize.Width < 3840;
+            bool few = !_window && Points.Count >= 3 && pw < 640 && _camSize.Width < 3840;
             _warn.Visible = few;
             _bigger.Visible = few;
             if (few)
@@ -436,7 +489,8 @@ namespace XRWindowPanels
             }
             if (e.Button != MouseButtons.Left) return;
             _before = new List<PointF>(Points);
-            _pressed = true; _moved = false; _movingAll = false;
+            _pressed = true; _moved = false; _movingAll = false; _drawing = false;
+            _rectDrag = _window ? RectKind() : 0;
             _downAt = e.Location;
             _lastNorm = ToNorm(e.Location);
             _grab = h >= 0 ? new PointF(Points[h].X - _lastNorm.X, Points[h].Y - _lastNorm.Y) : PointF.Empty;
@@ -445,7 +499,7 @@ namespace XRWindowPanels
             if (edge >= 0 && Points.Count < MaxPoints)
             {
                 Points.Insert(edge, _lastNorm);
-                _drag = edge; _selected = edge; _moved = true;
+                _drag = edge; _selected = edge; _moved = true; _rectDrag = 0;
                 Invalidate();
             }
         }
@@ -483,8 +537,19 @@ namespace XRWindowPanels
             if (_drag >= 0)
             {
                 // Keeps the distance to the pointer: grabbing a point off its center doesn't make it jump.
-                Points[_drag] = new PointF(Math.Max(0f, Math.Min(1f, n.X + _grab.X)), Math.Max(0f, Math.Min(1f, n.Y + _grab.Y)));
+                MovePoint(_drag, new PointF(n.X + _grab.X, n.Y + _grab.Y), _rectDrag);
                 _moved = true;
+                Invalidate();
+                return;
+            }
+            if (_window && !_moved && Points.Count == 0) _drawing = true;
+            if (_drawing)
+            {
+                PointF o = _lastNorm;
+                Points.Clear();
+                Points.AddRange(new[] { o, new PointF(n.X, o.Y), n, new PointF(o.X, n.Y) });
+                _moved = true;
+                UpdateInfo();
                 Invalidate();
                 return;
             }
@@ -512,6 +577,13 @@ namespace XRWindowPanels
             if (!_pressed || e.Button != MouseButtons.Left) return;
             _pressed = false;
             bool changed = false;
+            if (_drawing)
+            {
+                _drawing = false;
+                changed = Math.Abs(Points[2].X - Points[0].X) * _camSize.Width >= MinSide && Math.Abs(Points[2].Y - Points[0].Y) * _camSize.Height >= MinSide;
+                if (!changed) { Points.Clear(); UpdateInfo(); }  // too small to be on purpose
+            }
+            else
             if (_moved && (_drag >= 0 || _movingAll)) changed = true;
             else if (!_moved && _drag < 0 && Frame().Contains(e.Location) && Points.Count < MaxPoints)
             {
@@ -552,7 +624,7 @@ namespace XRWindowPanels
             _nudged = _selected;
             _lastNudge = DateTime.UtcNow;
             var p = Points[_selected];
-            Points[_selected] = new PointF(Math.Max(0f, Math.Min(1f, p.X + dx / (float)_camSize.Width)), Math.Max(0f, Math.Min(1f, p.Y + dy / (float)_camSize.Height)));
+            MovePoint(_selected, new PointF(p.X + dx / (float)_camSize.Width, p.Y + dy / (float)_camSize.Height), _window ? RectKind() : 0);
             Fire();
         }
 

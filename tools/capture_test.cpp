@@ -1,7 +1,8 @@
 // Desktop test for the capture path used by the layer.
 //
 //   capture_test --list                      list capturable windows
-//   capture_test "<title part>" [out.bmp] [--chroma #RRGGBB] [--alpha]   (--alpha keeps window transparency)
+//   capture_test "<title part>" [out.bmp] [--chroma #RRGGBB] [--alpha] [--process app.exe] [--mask ...] [--quick]
+//                                            (--alpha keeps window transparency; --quick gives up sooner)
 //   capture_test "<title part>" out.bmp --d3d12   same, through the D3D12 path used for D3D12 games
 //   capture_test --cameras                   list cameras
 //   capture_test --camera "<name part>" [out.bmp] [--size 1280x720] [--fps 60] [--crop l,t,r,b] [--mirror] [--flip] [--quick]
@@ -293,7 +294,7 @@ int wmain(int argc, wchar_t** argv) {
   std::wstring out = L"capture.bmp";
   BlitParams bp;
   int kind = kAnyWindow;
-  std::wstring monitor;
+  std::wstring monitor, process;
   bool useD3D12 = false;
   UINT camW = 1280, camH = 720;
   int camFps = 60;
@@ -332,7 +333,7 @@ int wmain(int argc, wchar_t** argv) {
     } else if (a == L"--snapshot" && i + 1 < argc) {
       snapshot = argv[++i];
     } else if (a == L"--quick") {
-      quick = true;  // camera: skip the 3 s frame rate measurement
+      quick = true;  // camera: skip the 3 s frame rate measurement; window: wait 3 s for it instead of 8
     } else if (a == L"--mirror") {
       bp.mirrorX = true;
     } else if (a == L"--flip") {
@@ -346,6 +347,8 @@ int wmain(int argc, wchar_t** argv) {
       bp.keyColor[2] = (rgb & 0xFF) / 255.0f;
     } else if (a == L"--monitor" && i + 1 < argc) {
       monitor = argv[++i];
+    } else if (a == L"--process" && i + 1 < argc) {
+      process = argv[++i];
     } else if (a == L"--kind" && i + 1 < argc) {
       std::wstring k = argv[++i];
       kind = k == L"overlay" ? kOverlayWindow : (k == L"window" ? kNormalWindow : kAnyWindow);
@@ -376,13 +379,14 @@ int wmain(int argc, wchar_t** argv) {
   if (!camera.empty())
     source = std::make_unique<CameraCapture>(device.Get(), camera, camW, camH, camFps, 0);
   else
-    source = std::make_unique<WindowCapture>(device.Get(), title, L"", 0, false, kind, monitor);
+    source = std::make_unique<WindowCapture>(device.Get(), title, process, 0, false, kind, monitor);
   FrameSource& cap = *source;
   bool got = false;
   LARGE_INTEGER f0, f1, qf;
   QueryPerformanceFrequency(&qf);
   QueryPerformanceCounter(&f0);
-  for (int i = 0; i < 160 && !got; ++i) {  // up to ~8 s (search/start run on a worker thread)
+  const int tries = quick && camera.empty() ? 60 : 160;
+  for (int i = 0; i < tries && !got; ++i) {  // up to ~8 s (search/start run on a worker thread)
     got = cap.Update();
     if (!got) Sleep(50);
   }

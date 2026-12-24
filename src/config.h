@@ -43,11 +43,11 @@ struct PanelConfig {
   float crop[4] = {0, 0, 0, 0};  // left, top, right, bottom: fraction of the source cut away
   bool mirror = false;           // flip left/right
   bool flip = false;             // flip up/down
-  // Polygon crop (cameras): x0,y0,x1,y1,... in 0..1 of the camera image as it comes from the camera
+  // Polygon crop: x0,y0,x1,y1,... in 0..1 of the source (window, monitor or camera image)
   // (before mirror/flip). When set, it replaces crop[]: the panel shows its bounding box and
   // everything outside the polygon is transparent.
   std::vector<float> mask;
-  float maskFeather = 0;         // soft edge, camera pixels
+  float maskFeather = 0;         // soft edge, source pixels
   // The polygon turns with the steering wheel (a camera looking at a non-round wheel): around
   // wheelPivot (0..1 of the camera image, < 0 = the polygon's center), by the wheel angle from the
   // control app, taken wheelDelayMs before each camera frame arrived (the webcam lags behind).

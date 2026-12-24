@@ -97,8 +97,8 @@ namespace XRWindowPanels
         public int CameraWidth = 1280, CameraHeight = 720, CameraFps = 60;
         public int CropLeft, CropTop, CropRight, CropBottom;  // % cut from each edge
         public bool Mirror, Flip;
-        public string Mask = "";                      // camera panel: polygon crop "x,y;x,y;..." (0..1 of the camera image)
-        public int MaskFeather;                       // soft edge of the polygon, camera pixels
+        public string Mask = "";                      // polygon crop "x,y;x,y;..." (0..1 of the window or camera image)
+        public int MaskFeather;                       // soft edge of the polygon, source pixels
         public bool WheelFollow;                      // the polygon turns with the steering wheel
         public float WheelPivotX = -1, WheelPivotY = -1;  // center it turns around (0..1 of the camera image, -1 = polygon center)
         public int WheelRange = 900;                  // wheel rotation lock to lock, degrees
@@ -107,6 +107,16 @@ namespace XRWindowPanels
         public int ShowWhen;                          // 0 always, 1 looking down, 2 hold shortcut, 3 either
         public int LookDownDeg = 25;
         public bool KeepPlace;                        // copied panel: shares the other panels' center instead of appearing in front of the head
+
+        // The crop belongs to what the panel shows: gone when another window, monitor, page or camera is picked.
+        public void ClearCrop()
+        {
+            Mask = ""; MaskFeather = 0;
+            CropLeft = CropTop = CropRight = CropBottom = 0;
+            WheelFollow = false; WheelPivotX = WheelPivotY = -1;
+        }
+        public string SourceKey { get { return IsCamera ? "cam" : Window + "|" + Process + "|" + WindowKind + "|" + Monitor; } }
+        public bool HasSource { get { return IsCamera || Window.Length > 0 || Process.Length > 0 || Monitor.Length > 0; } }
 
         public bool IsCamera { get { return Camera.Length > 0 && !IsWeb; } }
 
@@ -409,11 +419,11 @@ namespace XRWindowPanels
                 }
                 if (p.Mirror) sb.AppendLine("Mirror=1");
                 if (p.Flip) sb.AppendLine("Flip=1");
-                if (p.IsCamera && p.Mask.Length > 0)
+                if (p.Mask.Length > 0)
                 {
                     sb.AppendLine("Mask=" + p.Mask);
                     if (p.MaskFeather > 0) sb.AppendLine("MaskFeather=" + p.MaskFeather);
-                    if (p.WheelFollow)
+                    if (p.IsCamera && p.WheelFollow)
                     {
                         sb.AppendLine("WheelFollow=1");
                         if (p.WheelPivotX >= 0 && p.WheelPivotY >= 0) sb.AppendLine("WheelPivot=" + F(p.WheelPivotX) + "," + F(p.WheelPivotY));
@@ -860,6 +870,8 @@ namespace XRWindowPanels
         NumericUpDown _lookDeg;
         RoundButton _cropBtn;
         Label _cropInfo;
+        RoundButton _winCropBtn;  // windows, monitors and web pages
+        Label _winCropInfo;
         CropEditor _cropEditor;
         bool _cropIsNew;  // the panel was made by AddCrop: Cancel removes it again
         PanelData _cropPanel;     // panel being cropped
@@ -1465,6 +1477,14 @@ namespace XRWindowPanels
             foreach (Control c in gWin.Controls)
                 if (c != _windows && c != refresh) _windowMode.Add(c);
 
+            // Crop of a window, monitor or web page: on the card's title line, the rows are full
+            _winCropBtn = Add(gWin, new RoundButton { Text = L.T("Crop…", "Recortar…"), IconGlyph = "\uE7A8" }, 516, 6, 116, 27);
+            tips.SetToolTip(_winCropBtn, L.T("Show only a part of the window in VR", "Mostrar no VR só uma parte da janela"));
+            _winCropBtn.Click += delegate { OpenCropEditor(); };
+            _winCropInfo = Muted(gWin, "", 336, 11, 172);
+            _winCropInfo.TextAlign = ContentAlignment.MiddleRight;
+            _panelControls.Add(_winCropBtn);
+
             // Web page mode: same rows, other fields
             _webMode.Add(Muted(gWin, L.T("Address", "Endereço"), 13, 80, 96));
             _urlField = Add(gWin, new RoundField(), 112, 75, 520, 28);
@@ -1741,7 +1761,7 @@ namespace XRWindowPanels
             ShowPanel();
         }
 
-        // ------------------------------------------------------------ Polygon crop (cameras)
+        // ------------------------------------------------------------ Polygon crop
         static List<PointF> ParseMask(string mask)
         {
             var pts = new List<PointF>();
@@ -1778,10 +1798,18 @@ namespace XRWindowPanels
             return L.T("none", "nenhum");
         }
 
+        void UpdateCropButton(PanelData p)
+        {
+            _winCropBtn.Visible = _winCropInfo.Visible = !p.IsCamera;
+            _winCropBtn.Enabled = p.HasSource;
+            bool cropped = ParseMask(p.Mask).Count >= 3 || p.CropLeft != 0 || p.CropTop != 0 || p.CropRight != 0 || p.CropBottom != 0;
+            _winCropInfo.Text = cropped ? L.T("showing a part", "mostrando uma parte") : "";
+        }
+
         void OpenCropEditor()
         {
             var p = Current;
-            if (p == null || !p.IsCamera || _cropEditor != null) return;
+            if (p == null || !p.HasSource || _cropEditor != null) return;
             _cropPanel = p;
             _cropOldMask = p.Mask; _cropOldFeather = p.MaskFeather;
             _cropOldWheel = p.WheelFollow; _cropOldInvert = p.WheelInvert; _cropOldPivX = p.WheelPivotX; _cropOldPivY = p.WheelPivotY;
@@ -1794,16 +1822,16 @@ namespace XRWindowPanels
                 float l = p.CropLeft / 100f, t = p.CropTop / 100f, r = 1 - p.CropRight / 100f, b = 1 - p.CropBottom / 100f;
                 pts = new List<PointF> { new PointF(l, t), new PointF(r, t), new PointF(r, b), new PointF(l, b) };
             }
-            var ed = new CropEditor(string.Format(L.T("Camera crop · {0}", "Recorte da câmera · {0}"), p.DisplayName));
+            var ed = new CropEditor(string.Format(p.IsCamera ? L.T("Camera crop · {0}", "Recorte da câmera · {0}") : L.T("Crop · {0}", "Recorte · {0}"), p.DisplayName), !p.IsCamera);
             ed.SetPoints(pts.Select(q => CamToView(p, q)));
             ed.Feather = p.MaskFeather;
-            ed.CameraSize = new Size(p.CameraWidth, p.CameraHeight);
+            if (p.IsCamera) ed.CameraSize = new Size(p.CameraWidth, p.CameraHeight);  // others: size of the picture
             ed.ViewMirrored = p.Mirror != p.Flip;
             if (p.WheelPivotX >= 0 && p.WheelPivotY >= 0) ed.Pivot = CamToView(p, new PointF(p.WheelPivotX, p.WheelPivotY));
             ed.WheelRange = p.WheelRange;
             ed.WheelInvert = p.WheelInvert;
             ed.WheelDelay = p.WheelDelay;
-            ed.WheelFollow = p.WheelFollow;
+            ed.WheelFollow = p.IsCamera && p.WheelFollow;
             ed.SetWheelDevice(Wheel.DeviceName(), null);
             ed.SetWheel(Wheel.Pos, Wheel.Valid);
             ed.WantDetect += delegate
@@ -1898,6 +1926,7 @@ namespace XRWindowPanels
             var ed = _cropEditor;
             if (p == null || ed == null) return;
             int seq = ++_cropPictureSeq;
+            if (!p.IsCamera) { LoadWindowPicture(p, ed, seq); return; }
             ed.SetPicture(null, L.T("Taking a picture with the camera…", "Tirando uma foto com a câmera…"));
             ed.SetPhotoWheel(Wheel.Pos, Wheel.Valid);  // the polygon is drawn for the wheel as it is in the picture
             string file = Path.Combine(_cfg.Dir, "camera_snapshot.bmp");
@@ -1989,6 +2018,107 @@ namespace XRWindowPanels
             });
         }
 
+        // A picture of a window, monitor or web page for the editor. Unlike a camera, a window can be
+        // captured by the game and by capture_test.exe at the same time, so the game is not involved.
+        void LoadWindowPicture(PanelData p, CropEditor ed, int seq)
+        {
+            ed.SetPicture(null, p.IsWeb ? L.T("Opening the page…", "Abrindo a página…") : L.T("Capturing the picture…", "Capturando a imagem…"));
+            if (!p.IsWeb) { CaptureWindowPicture(p, seq); return; }
+            if (_connected && !LiveEditing)
+            {
+                ed.SetPicture(null, L.T("This profile is not in use in the game, so its page is not open.", "Este perfil está fora de uso no jogo, então a página dele não está aberta."));
+                return;
+            }
+            // The page opens off-screen while its crop is edited (SyncWeb); wait for it to load.
+            SyncWeb();
+            var until = DateTime.UtcNow.AddSeconds(15);
+            int settled = 0;
+            var t = new System.Windows.Forms.Timer { Interval = 250 };
+            t.Tick += delegate
+            {
+                string status = _webHosts != null ? _webHosts.StatusOf(p.Section) : null;
+                bool ready = _webHosts != null && _webHosts.IsOpen(p.Section) && status == null;
+                bool stop = seq != _cropPictureSeq || _cropEditor == null;
+                if (ready) settled++;  // a moment more for the page to draw itself
+                if (!stop && settled < 4 && DateTime.UtcNow < until) return;
+                t.Stop(); t.Dispose();
+                if (stop) return;
+                if (ready) CaptureWindowPicture(p, seq);
+                else _cropEditor.SetPicture(null, status ?? L.T("The page did not open.", "A página não abriu."));
+            };
+            t.Start();
+        }
+
+        // One command line argument, quoted the way Windows programs read it.
+        static string Quote(string s)
+        {
+            var sb = new StringBuilder("\"");
+            int slashes = 0;
+            foreach (char c in s)
+            {
+                if (c == '\\') { slashes++; continue; }
+                sb.Append('\\', c == '"' ? slashes * 2 + 1 : slashes).Append(c);
+                slashes = 0;
+            }
+            return sb.Append('\\', slashes * 2).Append('"').ToString();
+        }
+
+        void CaptureWindowPicture(PanelData p, int seq)
+        {
+            // Its own file, deleted once read: a window can show private things.
+            string file = Path.Combine(_cfg.Dir, "window_snapshot_" + Process.GetCurrentProcess().Id + ".bmp");
+            string args = Quote(p.Window) + " " + Quote(file) + " --quick";
+            if (p.Process.Length > 0) args += " --process " + Quote(p.Process);
+            if (p.WindowKind.Length > 0) args += " --kind " + p.WindowKind;
+            if (p.Monitor.Length > 0) args += " --monitor " + Quote(p.Monitor);
+            bool monitor = p.Monitor.Length > 0;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string error = null;
+                Bitmap bmp = null;
+                try
+                {
+                    string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "capture_test.exe");
+                    if (!File.Exists(exe)) error = L.T("capture_test.exe was not found next to the app.", "O capture_test.exe não foi encontrado junto do app.");
+                    else
+                    {
+                        File.Delete(file);
+                        var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+                        using (var proc = Process.Start(psi))
+                        {
+                            proc.StandardOutput.ReadToEnd();
+                            if (!proc.WaitForExit(15000)) { try { proc.Kill(); } catch (Exception) { } }
+                        }
+                        if (!File.Exists(file))
+                            error = monitor ? L.T("Could not get a picture of the monitor.", "Não foi possível capturar o monitor.")
+                                            : L.T("Window not found. Open it (not minimized) and click New picture.", "Janela não encontrada. Abra a janela (sem minimizar) e clique em Nova imagem.");
+                        else
+                            using (var ms = new MemoryStream(File.ReadAllBytes(file)))
+                            using (var raw = new Bitmap(ms))
+                                bmp = new Bitmap(raw);
+                    }
+                }
+                catch (Exception ex) { error = ex.Message; if (bmp != null) { bmp.Dispose(); bmp = null; } }
+                try { File.Delete(file); } catch (Exception) { }
+                try
+                {
+                    BeginInvoke((Action)delegate
+                    {
+                        if (seq != _cropPictureSeq || _cropEditor == null) { if (bmp != null) bmp.Dispose(); return; }
+                        if (bmp != null)
+                        {
+                            // As seen in VR, like the points.
+                            if (p.Mirror) bmp.RotateFlip(RotateFlipType.RotateNoneFlipX);
+                            if (p.Flip) bmp.RotateFlip(RotateFlipType.RotateNoneFlipY);
+                            _cropEditor.CameraSize = bmp.Size;
+                        }
+                        _cropEditor.SetPicture(bmp, error);
+                    });
+                }
+                catch (Exception) { if (bmp != null) bmp.Dispose(); }
+            });
+        }
+
         void ShowPanel()
         {
             var p = Current;
@@ -1999,6 +2129,7 @@ namespace XRWindowPanels
             foreach (var c in _windowMode) c.Visible = !web && !cam;
             foreach (var c in _webMode) c.Visible = web;
             foreach (var c in _camMode) c.Visible = cam;
+            UpdateCropButton(p);
             if (cam)
             {
                 FillCameras();
@@ -2058,6 +2189,7 @@ namespace XRWindowPanels
         {
             ShowPose(p);
             UpdateHeader(p);
+            if (p == Current) UpdateCropButton(p);
             Save();
             // Repaint the sidebar row: name and detail come from the panel itself (DescribePanel), so a
             // picked window shows up at once. (Items[i] is p, so comparing ToString() never saw a change.)
@@ -2132,11 +2264,14 @@ namespace XRWindowPanels
                 {
                     if (!p.IsWeb || !(p.Enabled || p == preview)) continue;
                     int state, w, h, fps;
-                    bool hidden = p != preview && _link.PanelStatus(p.Section, out state, out w, out h, out fps) && state == 4;
+                    bool hidden = p != preview && p != _cropPanel && _link.PanelStatus(p.Section, out state, out w, out h, out fps) && state == 4;
                     want.Add(new WebHosts.Want { Panel = p, OnScreen = p == preview, Paused = hidden });
                 }
             if (preview != null && !want.Exists(delegate (WebHosts.Want x) { return x.Panel == preview; }))
                 want.Add(new WebHosts.Want { Panel = preview, OnScreen = true });
+            // A page being cropped is open too, off-screen, for its picture.
+            if (_cropPanel != null && _cropPanel.IsWeb && (!_connected || LiveEditing) && !want.Exists(delegate (WebHosts.Want x) { return x.Panel == _cropPanel; }))
+                want.Add(new WebHosts.Want { Panel = _cropPanel });
             if (want.Count == 0 && _webHosts == null) return;
             if (_webHosts == null) _webHosts = new WebHosts(_cfg.Dir);
             _webHosts.Sync(want);
@@ -2165,6 +2300,7 @@ namespace XRWindowPanels
         {
             var w = _windows.SelectedItem as WinItem;
             if (w == null) return;
+            string before = Current != null ? Current.SourceKey : "";
             if (w.Camera)
             {
                 var cams = Cameras.List();
@@ -2174,6 +2310,7 @@ namespace XRWindowPanels
                     p.UseWindowAlpha = false; p.ChromaKey = false;
                     if (p.Camera.Length == 0) p.Camera = cams.Count > 0 ? cams[0] : L.T("(no camera found)", "(nenhuma câmera encontrada)");
                     UseSharedFormat(p);
+                    if (p.SourceKey != before) p.ClearCrop();
                     if (p.MaxFps < 60) p.MaxFps = 60;  // a camera moves: show every frame
                 });
                 ShowPanel();
@@ -2188,6 +2325,7 @@ namespace XRWindowPanels
                     p.UseWindowAlpha = true; p.ChromaKey = false;  // the page's own transparency, kept as alpha
                     p.Window = WebPage.TitleFor(p.Section);
                     p.Process = WebPage.ProcessName;
+                    if (p.SourceKey != before) p.ClearCrop();
                 });
                 ShowPanel();
                 _urlField.Box.Focus();
@@ -2198,6 +2336,7 @@ namespace XRWindowPanels
                 Edit(delegate (PanelData p)
                 {
                     p.Monitor = w.Monitor; p.Window = ""; p.Process = ""; p.WindowKind = ""; p.Url = ""; p.Camera = "";
+                    if (p.SourceKey != before) p.ClearCrop();
                     if (p.MaxFps == 30) p.MaxFps = 15;  // a whole monitor is a big copy: start lighter
                 });
                 ShowPanel();
@@ -2216,7 +2355,7 @@ namespace XRWindowPanels
             _loading = true;
             _kind.SelectedIndex = KindIndex(kind);
             _loading = false;
-            Edit(delegate (PanelData p) { if (p.IsCamera && p.MaxFps == 60) p.MaxFps = 30; p.Monitor = ""; p.Url = ""; p.Camera = ""; p.Window = _title.Text.Trim(); p.Process = _process.Text.Trim(); p.WindowKind = kind; });
+            Edit(delegate (PanelData p) { if (p.IsCamera && p.MaxFps == 60) p.MaxFps = 30; p.Monitor = ""; p.Url = ""; p.Camera = ""; p.Window = _title.Text.Trim(); p.Process = _process.Text.Trim(); p.WindowKind = kind; if (p.SourceKey != before) p.ClearCrop(); });
             ShowPanel();
         }
 
